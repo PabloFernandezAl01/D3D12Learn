@@ -1,0 +1,77 @@
+#include "Globals.h"
+#include "Application.h"
+#include "ModuleInput.h"
+#include "ModuleExc1.h"
+#include "D3D12Module.h"
+
+Application::Application(int argc, wchar_t** argv, void* hWnd)
+{
+    modules.push_back(new ModuleInput((HWND)hWnd));
+
+    d3d12 = new D3D12Module((HWND)hWnd, 1280, 720);
+    modules.push_back(d3d12);
+
+    modules.push_back(new ModuleExc1(d3d12));
+}
+
+Application::~Application()
+{
+    cleanUp();
+
+	for(auto it = modules.rbegin(); it != modules.rend(); ++it)
+        delete *it;
+}
+ 
+bool Application::init()
+{
+	bool ret = true;
+
+	for(auto it = modules.begin(); it != modules.end() && ret; ++it)
+		ret = (*it)->init();
+
+    lastMicros = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+
+	return ret;
+}
+
+void Application::update()
+{
+    using namespace std::chrono_literals;
+
+    // Update microseconds
+    uint64_t currentMicros = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+
+    elapsedMicros = currentMicros - lastMicros;
+    lastMicros = currentMicros;
+    tickSum -= tickList[tickIndex];
+    tickSum += elapsedMicros;
+    tickList[tickIndex] = elapsedMicros;
+    tickIndex = (tickIndex + 1) % MAX_FPS_TICKS;
+
+    if (!app->paused)
+    {
+        for (auto it = modules.begin(); it != modules.end(); ++it)
+            (*it)->update();
+
+        for (auto it = modules.begin(); it != modules.end(); ++it)
+            (*it)->preRender();
+
+        for (auto it = modules.begin(); it != modules.end(); ++it)
+            (*it)->render();
+
+        for (auto it = modules.begin(); it != modules.end(); ++it)
+            (*it)->postRender();
+    }
+
+    log(__FILE__, __LINE__, "Elapsed: %f", getFPS());
+}
+
+bool Application::cleanUp()
+{
+	bool ret = true;
+
+	for(auto it = modules.rbegin(); it != modules.rend() && ret; ++it)
+		ret = (*it)->cleanUp();
+
+	return ret;
+}

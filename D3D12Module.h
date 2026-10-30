@@ -1,0 +1,79 @@
+#pragma once
+
+#include "Module.h"
+#include <dxgi1_6.h>
+
+class D3D12Module : public Module
+{
+public:
+
+    D3D12Module(HWND hWnd, uint64_t width, uint64_t height);
+
+    bool init() override;
+    bool cleanUp() override;
+
+    void preRender() override;
+    void postRender() override;
+
+    void render() override;
+
+    // Getters
+    inline IDXGISwapChain3* getSwapChain() const { return mSwapChain.Get(); }
+    inline ID3D12GraphicsCommandList* getCommandList() const { return mCommandList.Get(); }
+    inline ID3D12Resource* getBackBuffer() const { return mRenderTargets[mBackBufferIndex].Get(); }
+    inline ID3D12CommandQueue* getCommandQueue() const { return mCommandQueue.Get(); }
+    inline ID3D12CommandAllocator* getCommandAllocator() const { return mCommandAllocators[mBackBufferIndex].Get(); }
+
+    inline D3D12_CPU_DESCRIPTOR_HANDLE getRenderTargetDescriptor() 
+    {
+        return CD3DX12_CPU_DESCRIPTOR_HANDLE(mRtvHeap->GetCPUDescriptorHandleForHeapStart(), mBackBufferIndex, mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV));
+    }
+
+    inline uint64_t GetBuffersWidth() { return mWidth; }
+    inline uint64_t GetBuffersHeight() { return mHeight; }
+
+private:
+
+    void createSwapChain();
+
+    void waitForFence(UINT64 value);
+
+    // Instance to the Window
+    HWND hWnd;
+
+    static const UINT backbufferCount = 2;
+
+    // Window size
+    uint64_t mWidth;
+    uint64_t mHeight;
+
+    // Initialization
+    ComPtr<IDXGIFactory6> mFactory;
+    ComPtr<IDXGIAdapter4> mAdapter;
+
+#if defined(_DEBUG)
+    ComPtr<ID3D12Debug1> mDebugController;
+    ComPtr<ID3D12DebugDevice> mDebugDevice;
+#endif
+
+    ComPtr<ID3D12Device5> mDevice;
+    ComPtr<ID3D12CommandQueue> mCommandQueue;
+    ComPtr<ID3D12GraphicsCommandList> mCommandList;
+    ComPtr<ID3D12CommandAllocator> mCommandAllocators[backbufferCount];
+
+    // Current Frame
+    UINT mCurrentBuffer;
+    UINT mRtvDescriptorSize;
+    ComPtr<ID3D12DescriptorHeap> mRtvHeap;
+    ComPtr<ID3D12Resource> mRenderTargets[backbufferCount];
+    ComPtr<IDXGISwapChain3> mSwapChain;
+
+    // Fence CPU-GPU sync
+    UINT64 mFrameCounter;
+    UINT mBackBufferIndex;
+    HANDLE mFenceEvent;
+    ComPtr<ID3D12Fence> mFence;
+    UINT64 mFenceValues[backbufferCount];
+
+};
+
