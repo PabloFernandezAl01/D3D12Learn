@@ -64,26 +64,29 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_ENGINEDX));
 
-    MSG msg;
-
+    MSG msg{};
     bool running = true;
+
     // Main message loop:
     while (running)
     {
-        if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+        while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
         {
             if (msg.message == WM_QUIT)
+            {
                 running = false;
+                break;
+            }
 
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
 
-        app->update();
+        if (running)
+            app->update();
     }
 
     delete app;
-
 
     return (int) msg.wParam;
 }
@@ -216,12 +219,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             }
         }
         break;
-    case WM_PAINT:
-        {
-        }
-        break;
     case WM_DESTROY:
         PostQuitMessage(0);
+        break;
+    case WM_PAINT:
+        ValidateRect(hWnd, nullptr);
         break;
     case WM_SIZE:
         if (wParam == SIZE_MINIMIZED) {
@@ -229,6 +231,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         }
         else {
             app->setPaused(false);
+            app->getD3D12()->resize();
         }
         break;
     case WM_SYSKEYDOWN:

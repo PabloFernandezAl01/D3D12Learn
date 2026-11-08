@@ -20,7 +20,7 @@ public:
 		return true; 
 	}
 
-	virtual void update()
+	virtual void update(float dt)
 	{
 	}
 

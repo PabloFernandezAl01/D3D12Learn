@@ -51,7 +51,7 @@ void Application::update()
     if (!app->paused)
     {
         for (auto it = modules.begin(); it != modules.end(); ++it)
-            (*it)->update();
+            (*it)->update(elapsedMicros);
 
         for (auto it = modules.begin(); it != modules.end(); ++it)
             (*it)->preRender();

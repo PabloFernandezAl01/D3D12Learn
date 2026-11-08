@@ -13,9 +13,10 @@ public:
     bool cleanUp() override;
 
     void preRender() override;
+    void render() override;
     void postRender() override;
 
-    void render() override;
+    void resize();
 
     // Getters
     inline IDXGISwapChain3* getSwapChain() const { return mSwapChain.Get(); }
@@ -24,17 +25,25 @@ public:
     inline ID3D12CommandQueue* getCommandQueue() const { return mCommandQueue.Get(); }
     inline ID3D12CommandAllocator* getCommandAllocator() const { return mCommandAllocators[mBackBufferIndex].Get(); }
 
-    inline D3D12_CPU_DESCRIPTOR_HANDLE getRenderTargetDescriptor() 
+    inline D3D12_CPU_DESCRIPTOR_HANDLE getRenderTargetDescriptor()  const
     {
-        return CD3DX12_CPU_DESCRIPTOR_HANDLE(mRtvHeap->GetCPUDescriptorHandleForHeapStart(), mBackBufferIndex, mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV));
+        return CD3DX12_CPU_DESCRIPTOR_HANDLE(mRtvHeap->GetCPUDescriptorHandleForHeapStart(), mBackBufferIndex, 
+            mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV));
     }
 
-    inline uint64_t GetBuffersWidth() { return mWidth; }
-    inline uint64_t GetBuffersHeight() { return mHeight; }
+    inline uint64_t GetBuffersWidth() const { return mWidth; }
+    inline uint64_t GetBuffersHeight() const { return mHeight; }
 
 private:
 
-    void createSwapChain();
+    bool configureDebugLayer();
+    bool createFactory();
+    bool createCommandQueue();
+    bool createCommandAllocators();
+    bool createCommandList();
+    bool createSwapChain();
+    bool createDescriptorHeap();
+    bool createRenderTargetViews();
 
     void waitForFence(UINT64 value);
 
