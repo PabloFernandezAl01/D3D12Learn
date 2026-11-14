@@ -10,7 +10,7 @@ class ModuleExc1 : public Module
 {
 public:
 
-	ModuleExc1(D3D12Module* d3d12);
+	ModuleExc1(const D3D12Module* d3d12);
 
 	bool init() override;
 
@@ -18,7 +18,7 @@ public:
 
 private:
 
-	D3D12Module* d3d12;
+	const D3D12Module* d3d12;
 	ID3D12GraphicsCommandList* commandList;
 };
 

@@ -3,15 +3,17 @@
 #include "Modules/ModuleInput.h"
 #include "Modules/ModuleExc1.h"
 #include "Modules/D3D12Module.h"
+#include "Modules/ModuleResources.h"
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
     modules.push_back(new ModuleInput((HWND)hWnd));
 
     d3d12 = new D3D12Module((HWND)hWnd, 1280, 720);
-    modules.push_back(d3d12);
 
+    modules.push_back(d3d12);
     modules.push_back(new ModuleExc1(d3d12));
+    modules.push_back(new ModuleResources(d3d12));
 }
 
 Application::~Application()

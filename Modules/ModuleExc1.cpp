@@ -3,7 +3,7 @@
 #include "Application.h"
 #include "D3D12Module.h"
 
-ModuleExc1::ModuleExc1(D3D12Module* d3d12) : d3d12(d3d12), commandList(nullptr) {}
+ModuleExc1::ModuleExc1(const D3D12Module* d3d12) : d3d12(d3d12), commandList(nullptr) {}
 
 bool ModuleExc1::init()
 {

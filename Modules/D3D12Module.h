@@ -19,6 +19,7 @@ public:
     void resize();
 
     // Getters
+    inline ID3D12Device5* getDevice() const { return mDevice.Get(); }
     inline IDXGISwapChain3* getSwapChain() const { return mSwapChain.Get(); }
     inline ID3D12GraphicsCommandList* getCommandList() const { return mCommandList.Get(); }
     inline ID3D12Resource* getBackBuffer() const { return mRenderTargets[mBackBufferIndex].Get(); }

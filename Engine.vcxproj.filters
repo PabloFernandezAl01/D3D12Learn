@@ -43,6 +43,9 @@
     <ClCompile Include="Modules\ModuleInput.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
+    <ClCompile Include="Modules\ModuleResources.cpp">
+      <Filter>Modules</Filter>
+    </ClCompile>
     <ClCompile Include="Input\Keyboard.cpp">
       <Filter>Input</Filter>
     </ClCompile>
@@ -106,6 +109,9 @@
       <Filter>Input</Filter>
     </ClInclude>
     <ClInclude Include="Modules\ModuleInput.h">
+      <Filter>Modules</Filter>
+    </ClInclude>
+    <ClInclude Include="Modules\ModuleResources.h">
       <Filter>Modules</Filter>
     </ClInclude>
     <ClInclude Include="Input\Keyboard.h">
