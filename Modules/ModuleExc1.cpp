@@ -5,42 +5,11 @@
 
 ModuleExc1::ModuleExc1(D3D12Module* d3d12) : d3d12(d3d12), commandList(nullptr) {}
 
-void ModuleExc1::setTransitionColors(const ColorPalette& colors)
-{
-    transitionColors = colors;
-    interpolation = 0.0f;
-    currentColorIndex = 0;
-    currentColor = transitionColors[0];
-}
-
 bool ModuleExc1::init()
 {
     commandList = d3d12->getCommandList();
-    currentColor = transitionColors[0];
 
     return true;
-}
-
-void ModuleExc1::update(float dt)
-{
-    // dt llega en microsegundos
-    const float deltaSeconds = dt / 1'000'000.0f;
-
-    interpolation += speed * deltaSeconds;
-
-    while (interpolation >= 1.0f)
-    {
-        interpolation -= 1.0f;
-        currentColorIndex = (currentColorIndex + 1) % transitionColorCount;
-    }
-
-    const Color& start = transitionColors[currentColorIndex];
-    const Color& end = transitionColors[(currentColorIndex + 1) % transitionColorCount];
-
-    currentColor.r = start.r + (end.r - start.r) * interpolation;
-    currentColor.g = start.g + (end.g - start.g) * interpolation;
-    currentColor.b = start.b + (end.b - start.b) * interpolation;
-    currentColor.a = start.a + (end.a - start.a) * interpolation;
 }
 
 void ModuleExc1::render()
@@ -62,10 +31,10 @@ void ModuleExc1::render()
     commandList->ResourceBarrier(1, &barrier);
 
     // Fill the backbuffer with the interpolated color
-    float clearColor[] = { currentColor.r, currentColor.g, currentColor.b, currentColor.a };
+    float clearColor[] = { 1.f, 0.f, 0.f, 1.f };
     commandList->ClearRenderTargetView(d3d12->getRenderTargetDescriptor(), clearColor, 0, nullptr);
 
-    // // Create a resource barrier to make the transition of the back buffer from render target to present.
+    // Create a resource barrier to make the transition of the back buffer from render target to present.
     barrier = CD3DX12_RESOURCE_BARRIER::Transition(d3d12->getBackBuffer(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
     commandList->ResourceBarrier(1, &barrier);
 

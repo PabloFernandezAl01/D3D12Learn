@@ -226,6 +226,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         ValidateRect(hWnd, nullptr);
         break;
     case WM_SIZE:
+        if (app == nullptr)
+            break;
+
         if (wParam == SIZE_MINIMIZED) {
             app->setPaused(true);
         }
