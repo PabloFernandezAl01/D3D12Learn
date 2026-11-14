@@ -1,8 +1,8 @@
 #include "Globals.h"
 #include "Application.h"
-#include "ModuleInput.h"
-#include "ModuleExc1.h"
-#include "D3D12Module.h"
+#include "Modules/ModuleInput.h"
+#include "Modules/ModuleExc1.h"
+#include "Modules/D3D12Module.h"
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {

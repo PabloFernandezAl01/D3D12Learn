@@ -8,14 +8,14 @@
 
 #include "Application.h"
 
-#include "D3D12Module.h"
+#include "Modules/D3D12Module.h"
 
 #include <shellapi.h>
 
 #include "dxgidebug.h"
 
-#include "Keyboard.h"
-#include "Mouse.h"
+#include "Input/Keyboard.h"
+#include "Input/Mouse.h"
 
 #include "backends/imgui_impl_win32.h"
 

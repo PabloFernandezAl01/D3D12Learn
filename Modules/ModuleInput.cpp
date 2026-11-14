@@ -2,9 +2,9 @@
 #include "Application.h"
 #include "ModuleInput.h"
 
-#include "Keyboard.h"
-#include "Mouse.h"
-#include "GamePad.h"
+#include "Input/Keyboard.h"
+#include "Input/Mouse.h"
+#include "Input/GamePad.h"
 
 ModuleInput::ModuleInput(HWND hWnd)
 {
