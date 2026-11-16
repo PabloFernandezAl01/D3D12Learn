@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Module.h"
+#include <dxgi1_6.h>
 
 class D3D12Module;
 class ID3D12Resource;
@@ -9,13 +10,19 @@ class ModuleResources : public Module
 {
 public:
 
-    ModuleResources(const D3D12Module* d3d12);
+    ModuleResources(D3D12Module* d3d12);
+
+    bool init() override;
+    bool cleanUp() override;
 
     ComPtr<ID3D12Resource> CreateUploadBuffer(const void* data, size_t bufferSize);
-    void CreateDefaultBuffer();
+    ComPtr<ID3D12Resource> CreateDefaultBuffer(const void* data, size_t bufferSize);
 
 private:
 
-    const D3D12Module* d3d12;
+    D3D12Module* d3d12;
+
+    ComPtr<ID3D12GraphicsCommandList> mCommandList;
+    ComPtr<ID3D12CommandAllocator> mCommandAllocator;
 
 };

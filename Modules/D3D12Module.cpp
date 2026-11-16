@@ -255,10 +255,7 @@ void D3D12Module::resize()
     if (mWidth == newWidth && mHeight == newHeight)
         return;
 
-    // Wait for GPU to finish before resizing buffers that might be using
-    const UINT64 fenceValue = ++mFrameCounter;
-    ThrowIfFailed(mCommandQueue->Signal(mFence.Get(), fenceValue));
-    waitForFence(fenceValue);
+    flush();
 
     // Reset RTVs from old buffers
     for (UINT i = 0; i < backbufferCount; ++i)
@@ -284,6 +281,14 @@ void D3D12Module::resize()
 
     if (!createRenderTargetViews())
         return;
+}
+
+void D3D12Module::flush()
+{
+    // Wait for GPU to finish before resizing buffers that might be using
+    const UINT64 fenceValue = ++mFrameCounter;
+    ThrowIfFailed(mCommandQueue->Signal(mFence.Get(), fenceValue));
+    waitForFence(fenceValue);
 }
 
 void D3D12Module::waitForFence(UINT64 value)

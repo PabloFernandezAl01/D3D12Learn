@@ -17,6 +17,7 @@ public:
     void postRender() override;
 
     void resize();
+    void flush();
 
     // Getters
     inline ID3D12Device5* getDevice() const { return mDevice.Get(); }
