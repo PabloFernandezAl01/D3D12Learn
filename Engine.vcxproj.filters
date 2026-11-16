@@ -58,6 +58,9 @@
     <ClCompile Include="Modules\ModuleExc1.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
+    <ClCompile Include="Modules\ModuleExc2.cpp">
+      <Filter>Modules</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application.h" />
@@ -124,6 +127,9 @@
       <Filter>Modules</Filter>
     </ClInclude>
     <ClInclude Include="Modules\ModuleExc1.h">
+      <Filter>Modules</Filter>
+    </ClInclude>
+    <ClInclude Include="Modules\ModuleExc2.h">
       <Filter>Modules</Filter>
     </ClInclude>
   </ItemGroup>
