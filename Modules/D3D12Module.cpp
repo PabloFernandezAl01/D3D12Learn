@@ -167,6 +167,7 @@ bool D3D12Module::createRenderTargetViews()
             return false;
 
         mDevice->CreateRenderTargetView(mRenderTargets[n].Get(), nullptr, rtvHandle);
+        cpuDescHandles[n] = rtvHandle;
         rtvHandle.ptr += (1 * mRtvDescriptorSize);
     }
 

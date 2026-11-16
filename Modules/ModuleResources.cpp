@@ -37,7 +37,7 @@ bool ModuleResources::cleanUp()
 
 ModuleResources::ModuleResources(D3D12Module* d3d12) : d3d12(d3d12) {};
 
-ComPtr<ID3D12Resource> ModuleResources::CreateUploadBuffer(const void* data, size_t bufferSize)
+ComPtr<ID3D12Resource> ModuleResources::CreateUploadBuffer(const void* data, size_t bufferSize) const
 {
 	// 1.- Create the buffer
 	ComPtr<ID3D12Resource> buffer{};
@@ -66,7 +66,7 @@ ComPtr<ID3D12Resource> ModuleResources::CreateUploadBuffer(const void* data, siz
 	return buffer;
 }
 
-ComPtr<ID3D12Resource> ModuleResources::CreateDefaultBuffer(const void* data, size_t bufferSize)
+ComPtr<ID3D12Resource> ModuleResources::CreateDefaultBuffer(const void* data, size_t bufferSize) const
 {
 	// A) CREATE DEFAULT BUFFER (DEFAULT TYPE)
 

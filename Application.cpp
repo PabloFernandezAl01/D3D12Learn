@@ -11,10 +11,13 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     modules.push_back(new ModuleInput((HWND)hWnd));
 
     d3d12 = new D3D12Module((HWND)hWnd, 1280, 720);
+    resources = new ModuleResources(d3d12);
 
     modules.push_back(d3d12);
-    modules.push_back(new ModuleExc2(d3d12));
-    modules.push_back(new ModuleResources(d3d12));
+    modules.push_back(resources);
+
+    // Exercise 2
+    modules.push_back(new ModuleExc2(d3d12, resources));
 }
 
 Application::~Application()

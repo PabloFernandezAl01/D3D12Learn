@@ -15,8 +15,8 @@ public:
     bool init() override;
     bool cleanUp() override;
 
-    ComPtr<ID3D12Resource> CreateUploadBuffer(const void* data, size_t bufferSize);
-    ComPtr<ID3D12Resource> CreateDefaultBuffer(const void* data, size_t bufferSize);
+    ComPtr<ID3D12Resource> CreateUploadBuffer(const void* data, size_t bufferSize) const;
+    ComPtr<ID3D12Resource> CreateDefaultBuffer(const void* data, size_t bufferSize) const;
 
 private:
 

@@ -8,6 +8,7 @@
 
 class Module;
 class D3D12Module;
+class ModuleResources;
 
 class Application
 {
@@ -45,6 +46,7 @@ private:
 
     // Modules
     D3D12Module* d3d12 = nullptr;
+    ModuleResources* resources = nullptr;
 };
 
 extern Application* app;

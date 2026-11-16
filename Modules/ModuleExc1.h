@@ -3,7 +3,6 @@
 #include "Module.h"
 
 class D3D12Module;
-struct ID3D12GraphicsCommandList;
 
 class ModuleExc1 : public Module
 {
