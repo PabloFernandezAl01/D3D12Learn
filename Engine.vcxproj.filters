@@ -2,6 +2,9 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
+    <ClCompile Include="Utils\EngineTimer.cpp">
+      <Filter>Utils</Filter>
+    </ClCompile>
     <ClCompile Include="Utils\DebugDrawPass.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
@@ -80,6 +83,9 @@
       <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="Utils\ReadData.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="Utils\EngineTimer.h">
       <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="Utils\par_shapes.h">

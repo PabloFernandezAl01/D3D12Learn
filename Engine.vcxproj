@@ -199,6 +199,7 @@
     <ClInclude Include="Input\Mouse.h" />
     <ClInclude Include="Utils\PlatformHelpers.h" />
     <ClInclude Include="Utils\ReadData.h" />
+    <ClInclude Include="Utils\EngineTimer.h" />
     <ClInclude Include="Utils\par_shapes.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="Math\SimpleMath.h" />
@@ -266,6 +267,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="Application.cpp" />
+    <ClCompile Include="Utils\EngineTimer.cpp" />
     <ClCompile Include="Modules\D3D12Module.cpp" />
     <ClCompile Include="Utils\DebugDrawPass.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
