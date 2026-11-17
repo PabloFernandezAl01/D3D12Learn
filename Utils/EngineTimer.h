@@ -10,11 +10,11 @@ public:
 
 	EngineTimer();
 	
-	void Start();
+	void Reset();
 	void Tick();
 
-	double GetDeltaTime() const;
-	double TimeSinceStart() const;
+	double RealDeltaTime() const;
+	double RealTimeSinceStart() const;
 
 private:
 

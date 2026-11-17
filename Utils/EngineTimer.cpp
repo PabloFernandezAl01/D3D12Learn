@@ -1,12 +1,13 @@
 #include "Globals.h"
 #include "EngineTimer.h"
+#include "GameTimer.h"
 
 EngineTimer::EngineTimer()
 {
-	Start();
+	Reset();
 }
 
-void EngineTimer::Start()
+void EngineTimer::Reset()
 {
 	startTime = Clock::now();
 	previousTime = startTime;
@@ -14,7 +15,7 @@ void EngineTimer::Start()
 	frameCount = 0;
 }
 
-void EngineTimer::Tick()
+void EngineTimer::Tick() 
 {
 	// Query the clock
 	auto currentTime = Clock::now();
@@ -29,12 +30,12 @@ void EngineTimer::Tick()
 	++frameCount;
 }
 
-double EngineTimer::GetDeltaTime() const
+double EngineTimer::RealDeltaTime() const
 {
 	return deltaTime;
 }
 
-double EngineTimer::TimeSinceStart() const
+double EngineTimer::RealTimeSinceStart() const
 {
 	// Query the clock
 	auto currentTime = Clock::now();
