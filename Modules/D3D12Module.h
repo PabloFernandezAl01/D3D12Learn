@@ -77,8 +77,8 @@ private:
     UINT mRtvDescriptorSize;
     ComPtr<ID3D12DescriptorHeap> mRtvHeap;
     ComPtr<ID3D12Resource> mRenderTargets[backbufferCount];
-    D3D12_CPU_DESCRIPTOR_HANDLE cpuDescHandles[backbufferCount];
     ComPtr<IDXGISwapChain3> mSwapChain;
+    CD3DX12_RESOURCE_BARRIER renderTargetBarrier{};
 
     // Fence CPU-GPU sync
     UINT64 mFrameCounter;

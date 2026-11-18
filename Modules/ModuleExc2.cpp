@@ -39,22 +39,12 @@ bool ModuleExc2::init()
 
 void ModuleExc2::render()
 {
-    // Reset command list (created in D3D12 module)
-    commandList->Reset(d3d12->getCommandAllocator(), pso.Get());
-
-    // Create a resource barrier to make the transition of the back buffer from present to render target. Remember we are using a reduced-parameter version.
-    CD3DX12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(d3d12->getBackBuffer(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
-    commandList->ResourceBarrier(1, &barrier);
-
-
-
-    // 1.- RENDER TARGETS
-    auto rtv = d3d12->getRenderTargetDescriptor();
-    commandList->OMSetRenderTargets(1,&rtv, false, nullptr);
+    // 1.- Set PSO
+    commandList->SetPipelineState(pso.Get());
 
     // 2.- CLEAR THE SCREEN
     float clearColor[] = { 0.f, 0.f, 0.f, 1.f };
-    commandList->ClearRenderTargetView(rtv, clearColor, 0, nullptr);
+    commandList->ClearRenderTargetView(d3d12->getRenderTargetDescriptor(), clearColor, 0, nullptr);
 
     // 3.- SET ROOT SIGNATURE
     commandList->SetGraphicsRootSignature(rootSignature.Get());
@@ -79,18 +69,6 @@ void ModuleExc2::render()
 
     // 7.- DRAW CALL
     commandList->DrawInstanced(3, 1, 0, 0);
-
-
-
-    // Create a resource barrier to make the transition of the back buffer from render target to present.
-    barrier = CD3DX12_RESOURCE_BARRIER::Transition(d3d12->getBackBuffer(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
-    commandList->ResourceBarrier(1, &barrier);
-
-    commandList->Close();
-
-    // Finally execute commands
-    ID3D12CommandList* commandLists[] = { commandList };
-    d3d12->getCommandQueue()->ExecuteCommandLists(UINT(std::size(commandLists)), commandLists);
 }
 
 bool ModuleExc2::cleanUp()

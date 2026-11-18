@@ -194,6 +194,7 @@
     <ClInclude Include="Modules\Module.h" />
     <ClInclude Include="Modules\ModuleExc1.h" />
     <ClInclude Include="Modules\ModuleExc2.h" />
+    <ClInclude Include="Modules\ModuleEditor.h" />
     <ClInclude Include="Modules\ModuleInput.h" />
     <ClInclude Include="Modules\ModuleResources.h" />
     <ClInclude Include="Input\Mouse.h" />
@@ -292,6 +293,7 @@
     <ClCompile Include="Input\Keyboard.cpp" />
     <ClCompile Include="Modules\ModuleExc1.cpp" />
     <ClCompile Include="Modules\ModuleExc2.cpp" />
+    <ClCompile Include="Modules\ModuleEditor.cpp" />
     <ClCompile Include="Modules\ModuleInput.cpp" />
     <ClCompile Include="Modules\ModuleResources.cpp" />
     <ClCompile Include="Input\Mouse.cpp" />

@@ -167,7 +167,6 @@ bool D3D12Module::createRenderTargetViews()
             return false;
 
         mDevice->CreateRenderTargetView(mRenderTargets[n].Get(), nullptr, rtvHandle);
-        cpuDescHandles[n] = rtvHandle;
         rtvHandle.ptr += (1 * mRtvDescriptorSize);
     }
 
@@ -306,15 +305,36 @@ void D3D12Module::preRender()
     mBackBufferIndex = mSwapChain->GetCurrentBackBufferIndex();
     waitForFence(mFenceValues[mBackBufferIndex]);
     mCommandAllocators[mBackBufferIndex]->Reset();
+
+    // Reset command list (created in D3D12 module)
+    mCommandList->Reset(getCommandAllocator(), nullptr);
+
+    // Create a resource barrier to make the transition of the back buffer from present to render target. Remember we are using a reduced-parameter version.
+    renderTargetBarrier = CD3DX12_RESOURCE_BARRIER::Transition(getBackBuffer(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    mCommandList->ResourceBarrier(1, &renderTargetBarrier);
+
+    auto rtv = getRenderTargetDescriptor();
+    mCommandList->OMSetRenderTargets(1, &rtv, false, nullptr);
 }
 
 void D3D12Module::render()
 {
+
 }
 
 void D3D12Module::postRender()
 {
-    // Present the frame.
+    // Create a resource barrier to make the transition of the back buffer from render target to present.
+    renderTargetBarrier = CD3DX12_RESOURCE_BARRIER::Transition(getBackBuffer(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+    mCommandList->ResourceBarrier(1, &renderTargetBarrier);
+
+    mCommandList->Close();
+
+    // Finally execute commands
+    ID3D12CommandList* commandLists[] = { mCommandList.Get()};
+    mCommandQueue->ExecuteCommandLists(UINT(std::size(commandLists)), commandLists);
+
+    // Present the frame
     mSwapChain->Present(1, 0);
 
     const UINT64 fenceValue = ++mFrameCounter;
