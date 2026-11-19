@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Color.h"
+
 #include <cstddef>
 #include <cstdarg>
 #include <deque>
@@ -14,6 +16,8 @@ public:
         Warning,
         Error
     };
+
+    static Utils::Color GetLevelColor(Level level);
 
     struct Entry
     {

@@ -203,6 +203,7 @@
     <ClInclude Include="Utils\EngineTimer.h" />
     <ClInclude Include="Utils\GameTimer.h" />
     <ClInclude Include="Utils\Logger.h" />
+    <ClInclude Include="Utils\Color.h" />
     <ClInclude Include="Utils\par_shapes.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="Math\SimpleMath.h" />

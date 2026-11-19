@@ -103,6 +103,9 @@
     <ClInclude Include="Utils\Logger.h">
       <Filter>Utils</Filter>
     </ClInclude>
+    <ClInclude Include="Utils\Color.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
     <ClInclude Include="Utils\par_shapes.h">
       <Filter>Utils</Filter>
     </ClInclude>

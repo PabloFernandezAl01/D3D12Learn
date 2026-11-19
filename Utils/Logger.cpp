@@ -5,6 +5,20 @@
 
 Logger::Logger(std::size_t capacity) : capacity(capacity) {}
 
+Utils::Color Logger::GetLevelColor(Level level)
+{
+    switch (level)
+    {
+        case Level::Warning:
+            return Utils::Colors::Yellow;
+        case Level::Error:
+            return Utils::Colors::Red;
+        case Level::Log:
+        default:
+            return Utils::Colors::White;
+    }
+}
+
 void Logger::Log(const char* format, ...)
 {
     std::va_list args;

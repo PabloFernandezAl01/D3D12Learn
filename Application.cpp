@@ -82,8 +82,6 @@ void Application::update()
         for (auto it = modules.begin(); it != modules.end(); ++it)
             (*it)->postRender();
     }
-
-    LOG(*logger, "FPS: %f", getFPS());
 }
 
 bool Application::cleanUp()
