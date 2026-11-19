@@ -1,6 +1,7 @@
 #include "Globals.h"
 #include "D3D12Module.h"
 #include "dxgidebug.h"
+#include "Application.h"
 
 // Helper functions
 

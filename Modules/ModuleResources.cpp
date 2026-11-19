@@ -2,6 +2,8 @@
 #include "ModuleResources.h"
 #include "D3D12Module.h"
 
+ModuleResources::ModuleResources(D3D12Module* d3d12) : d3d12(d3d12) {};
+
 bool ModuleResources::init()
 {
 	/*
@@ -34,8 +36,6 @@ bool ModuleResources::cleanUp()
 
 	return true;
 }
-
-ModuleResources::ModuleResources(D3D12Module* d3d12) : d3d12(d3d12) {};
 
 ComPtr<ID3D12Resource> ModuleResources::CreateUploadBuffer(const void* data, size_t bufferSize) const
 {

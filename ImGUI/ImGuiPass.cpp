@@ -40,7 +40,7 @@ ImGuiPass::ImGuiPass(ID3D12Device2* device, HWND hWnd, D3D12_CPU_DESCRIPTOR_HAND
 
     // Setup Platform/Renderer backends
     ImGui_ImplWin32_Init(hWnd);
-    ImGui_ImplDX12_Init(device, FRAMES_IN_FLIGHT, DXGI_FORMAT_R8G8B8A8_UNORM, nullptr, cpuTextHandle, gpuTextHandle);
+    ImGui_ImplDX12_Init(device, FRAMES_IN_FLIGHT, DXGI_FORMAT_R8G8B8A8_UNORM, heap.Get(), cpuTextHandle, gpuTextHandle);
 
     // Load Fonts
     // - If no fonts are loaded, dear imgui will use the default font. You can also load multiple fonts and use ImGui::PushFont()/PopFont() to select them.
@@ -84,9 +84,6 @@ void ImGuiPass::startFrame()
     ImGui_ImplWin32_NewFrame();
 
     ImGui::NewFrame();
-
-    // imgui commands
-    //ImGui::ShowDemoWindow();
 }
 
 void ImGuiPass::record(ID3D12GraphicsCommandList* commandList)

@@ -13,7 +13,7 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     d3d12 = new D3D12Module((HWND)hWnd, 1280, 720);
     resources = new ModuleResources(d3d12);
-    editor = new ModuleEditor();
+    editor = new ModuleEditor(d3d12, (HWND)hWnd);
 
     // Renderer
     modules.push_back(d3d12);
@@ -80,7 +80,7 @@ void Application::update()
             (*it)->postRender();
     }
 
-    log(__FILE__, __LINE__, "Elapsed: %f", getFPS());
+    LOG("FPS: %f", getFPS());
 }
 
 bool Application::cleanUp()
