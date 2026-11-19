@@ -58,6 +58,12 @@ void ModuleEditor::drawConsole()
 
     ImGui::SameLine();
     ImGui::Checkbox("Auto-scroll", &consoleAutoScroll);
+    ImGui::SameLine();
+    ImGui::Checkbox("Log", &showLogs);
+    ImGui::SameLine();
+    ImGui::Checkbox("Warning", &showWarnings);
+    ImGui::SameLine();
+    ImGui::Checkbox("Error", &showErrors);
     ImGui::Separator();
 
     if (ImGui::BeginChild("ConsoleMessages", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar))
@@ -71,6 +77,15 @@ void ModuleEditor::drawConsole()
         // Read the Logger entries and draw each message
         for (const auto& entry : logger->GetEntries())
         {
+            if (entry.level == Logger::Level::Log && !showLogs)
+                continue;
+
+            if (entry.level == Logger::Level::Warning && !showWarnings)
+                continue;
+
+            if (entry.level == Logger::Level::Error && !showErrors)
+                continue;
+
             const auto color = Logger::GetLevelColor(entry.level);
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(color.r, color.g, color.b, color.a));
             ImGui::TextUnformatted(entry.message.c_str());

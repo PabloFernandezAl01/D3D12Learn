@@ -82,6 +82,10 @@ void Application::update()
         for (auto it = modules.begin(); it != modules.end(); ++it)
             (*it)->postRender();
     }
+
+    /*LOG(*logger, "Esto es un LOG");
+    LOG_WARNING(*logger, "Esto es un WARNING");
+    LOG_ERROR(*logger, "Hola esto es un ERROR");*/
 }
 
 bool Application::cleanUp()

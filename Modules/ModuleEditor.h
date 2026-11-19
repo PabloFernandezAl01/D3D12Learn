@@ -23,14 +23,17 @@ private:
 
     void drawConsole();
 
-    D3D12Module* d3d12;
-
     HWND hWnd;
+
+    D3D12Module* d3d12;
 
     std::unique_ptr<ImGuiPass> imGuiPass;
 
+    // Logger
     Logger* logger;
-
     bool consoleAutoScroll = true;
+    bool showLogs = true;
+    bool showWarnings = true;
+    bool showErrors = true;
 
 };
