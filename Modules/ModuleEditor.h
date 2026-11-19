@@ -21,13 +21,20 @@ public:
 
 private:
 
+    void drawMenu();
     void drawConsole();
+    void drawFPSGraph();
 
     HWND hWnd;
 
     D3D12Module* d3d12;
 
     std::unique_ptr<ImGuiPass> imGuiPass;
+
+    // Windows
+    bool showConsole = false;
+    bool showDemo = false;
+    bool showFPSGraph = false;
 
     // Logger
     Logger* logger;

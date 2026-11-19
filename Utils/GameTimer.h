@@ -21,6 +21,9 @@ public:
 	void Stop();
 	void PlayOneFrame();
 
+	inline bool IsPlaying() const { return playing; }
+	inline bool ShouldUpdate() const { return advanceThisFrame; }
+
 private:
 
 	// Game time counter (If the game is paused, time will not increase)
@@ -40,5 +43,6 @@ private:
 
 	bool playing;
 	bool playOneFrame;
+	bool advanceThisFrame = false;
 
 };

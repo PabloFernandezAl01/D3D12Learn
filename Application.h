@@ -6,6 +6,10 @@
 #include <vector>
 #include <chrono>
 #include <memory>
+#include <string>
+
+#include "Utils/GameTimer.h"
+#include "Utils/EngineTimer.h"
 
 class Module;
 class D3D12Module;
@@ -17,36 +21,63 @@ class Application
 {
 public:
 
+    struct FrameStatistics
+    {
+        // Populate these from the real, unscaled engine delta, in seconds.
+        double averageDeltaTime = 0.0;
+        double averageFPS = 0.0;
+        std::vector<float> deltaTimeHistory;
+        static const int MAX_DELTAS = 100;
+
+        // Index of the oldest sample. Keep zero until the cyclic history wraps.
+        int historyOffset = 0;
+    };
+
 	Application(int argc, wchar_t** argv, void* hWnd);
 	~Application();
 
-	bool         init();
-	void         update();
-	bool         cleanUp();
+	bool init();
+	void update();
+	bool cleanUp();
 
     D3D12Module* getD3D12() { return d3d12; }
     Logger* getLogger() { return logger.get(); }
-    
-    float        getFPS() const { return 1'000'000.0f * float(MAX_FPS_TICKS) / tickSum; }
-    float        getAvgElapsedMicros() const { return tickSum / float(MAX_FPS_TICKS); }
-    uint64_t     getElapsedMicros() const { return elapsedMicros; }
 
-    bool         isPaused() const { return paused; }
-    bool         setPaused(bool p) { paused = p; return paused; }
+    const std::string& getEngineName() const { return engineName; }
+
+    int getFPSLimit() const { return fpsLimit; }
+    void setFPSLimit(int value) { fpsLimit = value; }
+    float getTimeScale() const { return timeScale; }
+    void setTimeScale(float value) { timeScale = value; gTimer.SetScale(timeScale); }
+
+    FrameStatistics& getFrameStatistics() { return frameStatistics; }
+    const FrameStatistics& getFrameStatistics() const { return frameStatistics; }
+
+    bool isPaused() const { return appPaused; }
+    void setPaused(bool p) { appPaused = p; }
+
+    void pauseGame() { gTimer.Stop(); }
+    void resumeGame() { gTimer.Play(); }
+    void playOneFrame() { gTimer.Stop(); gTimer.PlayOneFrame(); }
 
 private:
+
+    void updateFrameStatistics(double realDeltaTime);
 
     enum { MAX_FPS_TICKS = 30 };
     typedef std::array<uint64_t, MAX_FPS_TICKS> TickList;
 
     std::vector<Module*> modules;
 
-    uint64_t  lastMicros = 0;
-    TickList  tickList = {};
-    uint64_t  tickIndex = 0;
-    uint64_t  tickSum = 0;
-    uint64_t  elapsedMicros = 0;
-    bool      paused = false;
+    std::string engineName = "Engine";
+    bool appPaused = false;
+
+    // Runtime Configuration
+    EngineTimer eTimer{};
+    GameTimer gTimer{};
+    int fpsLimit = 0; // Zero means unlimited.
+    float timeScale = 1.0f;
+    FrameStatistics frameStatistics;
 
     // Modules
     D3D12Module* d3d12 = nullptr;

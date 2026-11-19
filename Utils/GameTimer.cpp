@@ -15,14 +15,15 @@ void GameTimer::Reset()
 	scale = 1.0f;
 	playing = false;
 	playOneFrame = false;
+	advanceThisFrame = false;
 }
 
 void GameTimer::Update(double realDeltaTime)
 {
 	this->realDeltaTime = realDeltaTime;
 
-	const bool advance = playing || playOneFrame;
-	deltaTime = advance ? realDeltaTime * scale : 0.0;
+	advanceThisFrame = playing || playOneFrame;
+	deltaTime = advanceThisFrame ? realDeltaTime * scale : 0.0;
 	time += deltaTime;
 
 	playOneFrame = false;

@@ -20,11 +20,19 @@ void ModuleEditor::preRender()
 {
     imGuiPass->startFrame();
 
+    // Menu
+    drawMenu();
+
     // DEMO Window
-    ImGui::ShowDemoWindow();
+    if (showDemo)
+        ImGui::ShowDemoWindow();
 
     // Console
-    drawConsole();
+    if (showConsole)
+        drawConsole();
+
+    if (showFPSGraph)
+        drawFPSGraph();
 }
 
 void ModuleEditor::render()
@@ -43,11 +51,100 @@ bool ModuleEditor::cleanUp()
     return true;
 }
 
+void ModuleEditor::drawMenu()
+{
+    if (ImGui::BeginMainMenuBar())
+    {
+        if (ImGui::BeginMenu("Windows"))
+        {
+            ImGui::MenuItem("Console", nullptr, &showConsole);
+            ImGui::MenuItem("Demo", nullptr, &showDemo);
+            ImGui::MenuItem("FPS Graph", nullptr, &showFPSGraph);
+            ImGui::EndMenu();
+        }
+
+        ImGui::EndMainMenuBar();
+    }
+}
+
+void ModuleEditor::drawFPSGraph()
+{
+    ImGui::SetNextWindowSize(ImVec2(480.0f, 460.0f), ImGuiCond_FirstUseEver);
+
+    if (!ImGui::Begin("FPS Graph", &showFPSGraph))
+    {
+        ImGui::End();
+        return;
+    }
+
+    ImGui::Text("Engine: %s", app->getEngineName().c_str());
+    ImGui::Separator();
+
+    if (ImGui::Button("Play"))
+        app->resumeGame();
+    ImGui::SameLine();
+    if (ImGui::Button("Stop"))
+        app->pauseGame();
+    ImGui::SameLine();
+    if (ImGui::Button("PlayOneFrame"))
+        app->playOneFrame();
+
+    ImGui::Separator();
+
+    int fpsLimit = app->getFPSLimit();
+    ImGui::SetNextItemWidth(-150.0f);
+    if (ImGui::SliderInt("Max FPS", &fpsLimit, 0, 240))
+        app->setFPSLimit(fpsLimit);
+    ImGui::TextDisabled("0 = unlimited");
+
+    float timeScale = app->getTimeScale();
+    ImGui::SetNextItemWidth(-150.0f);
+    if (ImGui::SliderFloat("Time scale", &timeScale, 0.0f, 4.0f, "%.2fx"))
+        app->setTimeScale(timeScale);
+
+    ImGui::Separator();
+    const auto& stats = app->getFrameStatistics();
+    if (stats.averageFPS > 0.0)
+        ImGui::Text("Average FPS: %.1f", stats.averageFPS);
+    else
+        ImGui::TextUnformatted("Average FPS: --");
+
+    ImGui::TextDisabled("Real frame time (unscaled)");
+
+    // Unit conversion belongs to presentation; both plots share the same history.
+    struct PlotData
+    {
+        const std::vector<float>* samples;
+        float multiplier;
+    };
+    const auto getSample = [](void* data, int index) -> float
+    {
+        const auto& plot = *static_cast<const PlotData*>(data);
+        return (*plot.samples)[index] * plot.multiplier;
+    };
+
+    const int count = static_cast<int>(stats.deltaTimeHistory.size());
+    const int offset = count > 0 ? (stats.historyOffset % count + count) % count : 0;
+    const float graphWidth = ImGui::GetContentRegionAvail().x;
+
+    ImGui::Text("Seconds (average): %.4f s", stats.averageDeltaTime);
+    PlotData seconds{ &stats.deltaTimeHistory, 1.0f };
+    ImGui::PlotHistogram("##FrameSeconds", getSample, &seconds, count, offset,
+        count == 0 ? "No samples yet" : nullptr, 0.0f, FLT_MAX, ImVec2(graphWidth, 110.0f));
+
+    ImGui::Text("Milliseconds (average): %.2f ms", stats.averageDeltaTime * 1000.0);
+    PlotData milliseconds{ &stats.deltaTimeHistory, 1000.0f };
+    ImGui::PlotHistogram("##FrameMilliseconds", getSample, &milliseconds, count, offset,
+        count == 0 ? "No samples yet" : nullptr, 0.0f, FLT_MAX, ImVec2(graphWidth, 110.0f));
+
+    ImGui::End();
+}
+
 void ModuleEditor::drawConsole()
 {
     ImGui::SetNextWindowSize(ImVec2(700.0f, 300.0f), ImGuiCond_FirstUseEver);
 
-    if (!ImGui::Begin("Console"))
+    if (!ImGui::Begin("Console", &showConsole))
     {
         ImGui::End();
         return;

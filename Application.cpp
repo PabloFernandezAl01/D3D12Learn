@@ -8,6 +8,10 @@
 #include "Modules/ModuleEditor.h"
 #include "Utils/Logger.h"
 
+#include <numeric>
+#include <thread>
+
+
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
     logger = std::make_unique<Logger>();
@@ -49,43 +53,76 @@ bool Application::init()
 	for(auto it = modules.begin(); it != modules.end() && ret; ++it)
 		ret = (*it)->init();
 
-    lastMicros = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    eTimer.Reset();
+    gTimer.Play();
+
+    frameStatistics.deltaTimeHistory.reserve(FrameStatistics::MAX_DELTAS);
 
 	return ret;
 }
 
 void Application::update()
 {
-    using namespace std::chrono_literals;
+    const double frameStart = eTimer.RealTimeSinceStart();
 
-    // Update microseconds
-    uint64_t currentMicros = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    if (appPaused)
+        return;
 
-    elapsedMicros = currentMicros - lastMicros;
-    lastMicros = currentMicros;
-    tickSum -= tickList[tickIndex];
-    tickSum += elapsedMicros;
-    tickList[tickIndex] = elapsedMicros;
-    tickIndex = (tickIndex + 1) % MAX_FPS_TICKS;
+    eTimer.Tick();
+    auto rdt = eTimer.RealDeltaTime();
 
-    if (!app->paused)
+    // Game clock tick
+    gTimer.Update(rdt);
+
+    updateFrameStatistics(rdt);
+
+    if (gTimer.ShouldUpdate())
     {
         for (auto it = modules.begin(); it != modules.end(); ++it)
-            (*it)->update(elapsedMicros);
+            (*it)->update(gTimer.DeltaTime());
+    }
 
-        for (auto it = modules.begin(); it != modules.end(); ++it)
-            (*it)->preRender();
+    for (auto it = modules.begin(); it != modules.end(); ++it)
+        (*it)->preRender();
 
-        for (auto it = modules.begin(); it != modules.end(); ++it)
-            (*it)->render();
+    for (auto it = modules.begin(); it != modules.end(); ++it)
+        (*it)->render();
 
-        for (auto it = modules.begin(); it != modules.end(); ++it)
-            (*it)->postRender();
+    for (auto it = modules.begin(); it != modules.end(); ++it)
+        (*it)->postRender();
+
+    const double elapsed = eTimer.RealTimeSinceStart() - frameStart;
+
+    if (fpsLimit > 0)
+    {
+        const double sleepTime = (1.0 / fpsLimit) - elapsed;
+
+        if (sleepTime > 0.0)
+            std::this_thread::sleep_for(std::chrono::duration<double>(sleepTime));
     }
 
     /*LOG(*logger, "Esto es un LOG");
     LOG_WARNING(*logger, "Esto es un WARNING");
     LOG_ERROR(*logger, "Hola esto es un ERROR");*/
+}
+
+void Application::updateFrameStatistics(double realDeltaTime)
+{
+    auto& history = frameStatistics.deltaTimeHistory;
+    const float sample = static_cast<float>(realDeltaTime);
+
+    if (history.size() < FrameStatistics::MAX_DELTAS)
+        history.push_back(sample);
+    else
+    {
+        history[frameStatistics.historyOffset] = sample;
+        frameStatistics.historyOffset = (frameStatistics.historyOffset + 1) % FrameStatistics::MAX_DELTAS;
+    }
+
+    // During the initial fill, only recorded samples contribute to the average.
+    const double sum = std::accumulate(history.begin(), history.end(), 0.0);
+    frameStatistics.averageDeltaTime = sum / history.size();
+    frameStatistics.averageFPS = frameStatistics.averageDeltaTime > 0.0 ? 1.0 / frameStatistics.averageDeltaTime : 0.0;
 }
 
 bool Application::cleanUp()
