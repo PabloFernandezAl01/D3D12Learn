@@ -5,11 +5,13 @@
 #include <array>
 #include <vector>
 #include <chrono>
+#include <memory>
 
 class Module;
 class D3D12Module;
 class ModuleResources;
 class ModuleEditor;
+class Logger;
 
 class Application
 {
@@ -23,6 +25,7 @@ public:
 	bool         cleanUp();
 
     D3D12Module* getD3D12() { return d3d12; }
+    Logger* getLogger() { return logger.get(); }
     
     float        getFPS() const { return 1'000'000.0f * float(MAX_FPS_TICKS) / tickSum; }
     float        getAvgElapsedMicros() const { return tickSum / float(MAX_FPS_TICKS); }
@@ -49,6 +52,10 @@ private:
     D3D12Module* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
     ModuleEditor* editor = nullptr;
+
+    // Logger
+    std::unique_ptr<Logger> logger;
+
 };
 
 extern Application* app;

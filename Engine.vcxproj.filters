@@ -8,6 +8,9 @@
     <ClCompile Include="Utils\GameTimer.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
+    <ClCompile Include="Utils\Logger.cpp">
+      <Filter>Utils</Filter>
+    </ClCompile>
     <ClCompile Include="Utils\DebugDrawPass.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
@@ -95,6 +98,9 @@
       <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="Utils\GameTimer.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="Utils\Logger.h">
       <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="Utils\par_shapes.h">

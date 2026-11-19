@@ -6,9 +6,12 @@
 #include "Modules/D3D12Module.h"
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleEditor.h"
+#include "Utils/Logger.h"
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
+    logger = std::make_unique<Logger>();
+
     modules.push_back(new ModuleInput((HWND)hWnd));
 
     d3d12 = new D3D12Module((HWND)hWnd, 1280, 720);
@@ -80,7 +83,7 @@ void Application::update()
             (*it)->postRender();
     }
 
-    LOG("FPS: %f", getFPS());
+    LOG(*logger, "FPS: %f", getFPS());
 }
 
 bool Application::cleanUp()

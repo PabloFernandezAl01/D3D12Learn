@@ -202,6 +202,7 @@
     <ClInclude Include="Utils\ReadData.h" />
     <ClInclude Include="Utils\EngineTimer.h" />
     <ClInclude Include="Utils\GameTimer.h" />
+    <ClInclude Include="Utils\Logger.h" />
     <ClInclude Include="Utils\par_shapes.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="Math\SimpleMath.h" />
@@ -271,6 +272,7 @@
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="Utils\EngineTimer.cpp" />
     <ClCompile Include="Utils\GameTimer.cpp" />
+    <ClCompile Include="Utils\Logger.cpp" />
     <ClCompile Include="Modules\D3D12Module.cpp" />
     <ClCompile Include="Utils\DebugDrawPass.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>

@@ -30,9 +30,6 @@ using namespace DirectX;
 using namespace DirectX::SimpleMath;
 using Microsoft::WRL::ComPtr;
 
-#define LOG(...) log(__FILE__, __LINE__, __VA_ARGS__)
-void log(const char* file, int line, const char* format, ...);
-
 #define FRAMES_IN_FLIGHT 3
 
 #include "Utils/debug_draw.hpp"
