@@ -20,6 +20,7 @@ public:
 
     void resize();
     void flush();
+    void updateHardwareInfo(double realDeltaTime);
 
     // Getters
     const HardwareInfo& getHardwareInfo() const { return hardwareInfo; }
@@ -55,8 +56,10 @@ private:
     // Instance to the Window
     HWND hWnd;
 
-    // Snapshot collected at initialization, including the volatile memory values.
+    // Static data is collected at initialization; video memory is refreshed periodically.
     HardwareInfo hardwareInfo;
+    double hardwareRefreshElapsed = 0.0;
+    static constexpr double hardwareRefreshInterval = 0.5;
 
     static const UINT backbufferCount = 2;
 

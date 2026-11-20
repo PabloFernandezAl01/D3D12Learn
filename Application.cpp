@@ -65,11 +65,13 @@ void Application::update()
 {
     const double frameStart = eTimer.RealTimeSinceStart();
 
-    if (appPaused)
-        return;
-
     eTimer.Tick();
     auto rdt = eTimer.RealDeltaTime();
+
+    d3d12->updateHardwareInfo(rdt);
+
+    if (appPaused)
+        return;
 
     // Game clock tick
     gTimer.Update(rdt);
@@ -93,10 +95,20 @@ void Application::update()
 
     const double elapsed = eTimer.RealTimeSinceStart() - frameStart;
 
+    // Limit the FPS
     if (fpsLimit > 0)
     {
         const double sleepTime = (1.0 / fpsLimit) - elapsed;
 
+        /*
+        * QUICK EXAMPLE:
+        * If I want to limit the FPS to 30 (for example) means that
+        * every frame need to last 33,33 milisenconds Why? Because we 
+        * know that 60FPS means 16,67 miliseconds. If the frame took
+        * less than that, let's say 20 miliseconds, I have to wait 
+        * the other 13,33 (33,33-20) milisenconds in order to make the frame
+        * long enough. 
+        */
         if (sleepTime > 0.0)
             std::this_thread::sleep_for(std::chrono::duration<double>(sleepTime));
     }

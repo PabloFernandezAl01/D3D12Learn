@@ -36,8 +36,7 @@ void HardwareInfo::collectHardwareInfo(IDXGIAdapter4* adapter, ID3D12Device* dev
         this->gpuAvailable = true;
     }
 
-    this->videoMemoryAvailable = SUCCEEDED(adapter->QueryVideoMemoryInfo(
-        0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &this->videoMemory));
+    updateVideoMemoryInfo(adapter);
 
     const D3D_FEATURE_LEVEL levels[] = {
         D3D_FEATURE_LEVEL_12_2, D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0,
@@ -138,4 +137,11 @@ void HardwareInfo::collectHardwareInfo(IDXGIAdapter4* adapter, ID3D12Device* dev
             this->cpuAvailable = this->physicalCores > 0;
         }
     }
+}
+
+void HardwareInfo::updateVideoMemoryInfo(IDXGIAdapter4* adapter)
+{
+    videoMemory = {};
+    videoMemoryAvailable = adapter && SUCCEEDED(adapter->QueryVideoMemoryInfo(
+        0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &videoMemory));
 }

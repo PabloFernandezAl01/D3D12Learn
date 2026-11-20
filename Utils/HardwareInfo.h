@@ -10,6 +10,7 @@ class HardwareInfo
 public:
     // Takes a snapshot. The adapter and device must be valid and are not retained.
     void collectHardwareInfo(IDXGIAdapter4* adapter, ID3D12Device* device);
+    void updateVideoMemoryInfo(IDXGIAdapter4* adapter);
 
     std::string gpuName;
     std::string gpuVendor;

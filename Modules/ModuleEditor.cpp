@@ -159,7 +159,7 @@ void ModuleEditor::drawHardwareInfo()
     }
 
     const auto& info = d3d12->getHardwareInfo();
-    ImGui::TextDisabled("Snapshot captured at engine initialization.");
+    ImGui::TextDisabled("Video memory refresh: 0.5 s. Other data: startup snapshot.");
 
     using Row = std::pair<const char*, std::string>;
     const auto drawSection = [](const char* title, const char* tableId,

@@ -3,6 +3,8 @@
 #include "dxgidebug.h"
 #include "Application.h"
 
+#include <cmath>
+
 // Helper functions
 
 D3D12Module::D3D12Module(HWND hWnd, uint64_t width, uint64_t height) : mWidth(width), mHeight(height), hWnd(hWnd)
@@ -68,6 +70,7 @@ bool D3D12Module::init()
 
     // 13.- Collect the hardware snapshot
     hardwareInfo.collectHardwareInfo(mAdapter.Get(), mDevice.Get());
+    hardwareRefreshElapsed = 0.0;
 
     return true;
 }
@@ -285,6 +288,17 @@ void D3D12Module::resize()
 
     if (!createRenderTargetViews())
         return;
+}
+
+void D3D12Module::updateHardwareInfo(double realDeltaTime)
+{
+    hardwareRefreshElapsed += realDeltaTime;
+
+    if (hardwareRefreshElapsed >= hardwareRefreshInterval)
+    {
+        hardwareInfo.updateVideoMemoryInfo(mAdapter.Get());
+        hardwareRefreshElapsed = std::fmod(hardwareRefreshElapsed, hardwareRefreshInterval);
+    }
 }
 
 void D3D12Module::flush()
