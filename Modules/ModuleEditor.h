@@ -24,6 +24,7 @@ private:
     void drawMenu();
     void drawConsole();
     void drawFPSGraph();
+    void drawHardwareInfo();
 
     HWND hWnd;
 
@@ -35,6 +36,7 @@ private:
     bool showConsole = false;
     bool showDemo = false;
     bool showFPSGraph = false;
+    bool showHardwareInfo = false;
 
     // Logger
     Logger* logger;

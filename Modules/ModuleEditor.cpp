@@ -5,6 +5,10 @@
 #include "Application.h"
 #include "Utils/Logger.h"
 
+#include <initializer_list>
+#include <cstdio>
+#include <utility>
+
 ModuleEditor::ModuleEditor(D3D12Module* d3d12, HWND hWnd) : d3d12(d3d12), hWnd(hWnd), logger(nullptr) {}
 
 bool ModuleEditor::init()
@@ -33,6 +37,9 @@ void ModuleEditor::preRender()
 
     if (showFPSGraph)
         drawFPSGraph();
+
+    if (showHardwareInfo)
+        drawHardwareInfo();
 }
 
 void ModuleEditor::render()
@@ -60,6 +67,7 @@ void ModuleEditor::drawMenu()
             ImGui::MenuItem("Console", nullptr, &showConsole);
             ImGui::MenuItem("Demo", nullptr, &showDemo);
             ImGui::MenuItem("FPS Graph", nullptr, &showFPSGraph);
+            ImGui::MenuItem("Hardware", nullptr, &showHardwareInfo);
             ImGui::EndMenu();
         }
 
@@ -136,6 +144,109 @@ void ModuleEditor::drawFPSGraph()
     PlotData milliseconds{ &stats.deltaTimeHistory, 1000.0f };
     ImGui::PlotHistogram("##FrameMilliseconds", getSample, &milliseconds, count, offset,
         count == 0 ? "No samples yet" : nullptr, 0.0f, FLT_MAX, ImVec2(graphWidth, 110.0f));
+
+    ImGui::End();
+}
+
+void ModuleEditor::drawHardwareInfo()
+{
+    ImGui::SetNextWindowSize(ImVec2(520.0f, 580.0f), ImGuiCond_FirstUseEver);
+
+    if (!ImGui::Begin("Hardware", &showHardwareInfo))
+    {
+        ImGui::End();
+        return;
+    }
+
+    const auto& info = d3d12->getHardwareInfo();
+    ImGui::TextDisabled("Snapshot captured at engine initialization.");
+
+    using Row = std::pair<const char*, std::string>;
+    const auto drawSection = [](const char* title, const char* tableId,
+        std::initializer_list<Row> rows)
+    {
+        if (!ImGui::CollapsingHeader(title, ImGuiTreeNodeFlags_DefaultOpen))
+            return;
+
+        if (ImGui::BeginTable(tableId, 2,
+            ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH))
+        {
+            ImGui::TableSetupColumn("Property", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+
+            for (const auto& row : rows)
+            {
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::TextUnformatted(row.first);
+                ImGui::TableSetColumnIndex(1);
+                ImGui::TextWrapped("%s", row.second.c_str());
+            }
+
+            ImGui::EndTable();
+        }
+    };
+
+    const auto memoryValue = [](UINT64 bytes, double unit, bool available) -> std::string
+    {
+        if (!available)
+            return "--";
+        char text[64];
+        std::snprintf(text, sizeof(text), "%.1f", static_cast<double>(bytes) / unit);
+        return text;
+    };
+    const auto identifier = [](UINT value, bool available) -> std::string
+    {
+        if (!available)
+            return "--";
+        char text[32];
+        std::snprintf(text, sizeof(text), "0x%04X", value);
+        return text;
+    };
+    const auto version = [](UINT major, UINT minor, bool available) -> std::string
+    {
+        return available ? std::to_string(major) + "." + std::to_string(minor) : "--";
+    };
+    constexpr double KiB = 1024.0;
+    constexpr double MiB = KiB * 1024.0;
+    constexpr double GiB = MiB * 1024.0;
+
+    drawSection("GPU", "GPUProperties", {
+        { "Name", info.gpuName.empty() ? "--" : info.gpuName },
+        { "Vendor", info.gpuAvailable ? info.gpuVendor : "--" },
+        { "Vendor ID", identifier(info.vendorId, info.gpuAvailable) },
+        { "Device ID", identifier(info.deviceId, info.gpuAvailable) },
+        { "Dedicated memory (MiB)", memoryValue(info.dedicatedVideoMemory, MiB, info.gpuAvailable) }
+    });
+
+    drawSection("Video memory", "VideoMemoryProperties", {
+        { "Budget (MiB)", memoryValue(info.videoMemory.Budget, MiB, info.videoMemoryAvailable) },
+        { "Process usage (MiB)", memoryValue(info.videoMemory.CurrentUsage, MiB, info.videoMemoryAvailable) },
+        { "Available for reservation (MiB)", memoryValue(info.videoMemory.AvailableForReservation, MiB, info.videoMemoryAvailable) },
+        { "Current reservation (MiB)", memoryValue(info.videoMemory.CurrentReservation, MiB, info.videoMemoryAvailable) }
+    });
+
+    drawSection("DirectX 12 capabilities", "DeviceCapabilities", {
+        { "Supported feature level", version(static_cast<UINT>(info.featureLevel) >> 12,
+            (static_cast<UINT>(info.featureLevel) >> 8) & 0xF, info.featureLevelAvailable) },
+        { "Supported shader model", version(static_cast<UINT>(info.shaderModel) >> 4,
+            static_cast<UINT>(info.shaderModel) & 0xF, info.shaderModelAvailable) },
+        { "Resource binding tier", info.resourceBindingTierAvailable
+            ? std::to_string(static_cast<UINT>(info.resourceBindingTier)) : "--" }
+    });
+
+    drawSection("System RAM", "SystemMemoryProperties", {
+        { "Total physical memory (GiB)", memoryValue(info.totalPhysicalMemory, GiB, info.systemMemoryAvailable) },
+        { "Available physical memory (GiB)", memoryValue(info.availablePhysicalMemory, GiB, info.systemMemoryAvailable) }
+    });
+
+    drawSection("CPU", "CPUProperties", {
+        { "Physical cores", info.cpuAvailable ? std::to_string(info.physicalCores) : "--" },
+        { "Logical processors", info.cpuAvailable ? std::to_string(info.logicalProcessors) : "--" },
+        { "Total L1 cache (KiB)", memoryValue(info.cacheBytes[0], KiB, info.cpuAvailable) },
+        { "Total L2 cache (KiB)", memoryValue(info.cacheBytes[1], KiB, info.cpuAvailable) },
+        { "Total L3 cache (KiB)", memoryValue(info.cacheBytes[2], KiB, info.cpuAvailable) }
+    });
 
     ImGui::End();
 }

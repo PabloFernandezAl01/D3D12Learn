@@ -2,10 +2,12 @@
 
 #include "Module.h"
 #include <dxgi1_6.h>
+#include "Utils/HardwareInfo.h"
 
 class D3D12Module : public Module
 {
 public:
+
 
     D3D12Module(HWND hWnd, uint64_t width, uint64_t height);
 
@@ -20,6 +22,7 @@ public:
     void flush();
 
     // Getters
+    const HardwareInfo& getHardwareInfo() const { return hardwareInfo; }
     inline ID3D12Device5* getDevice() const { return mDevice.Get(); }
     inline IDXGISwapChain3* getSwapChain() const { return mSwapChain.Get(); }
     inline ID3D12GraphicsCommandList* getCommandList() const { return mCommandList.Get(); }
@@ -51,6 +54,9 @@ private:
 
     // Instance to the Window
     HWND hWnd;
+
+    // Snapshot collected at initialization, including the volatile memory values.
+    HardwareInfo hardwareInfo;
 
     static const UINT backbufferCount = 2;
 

@@ -66,6 +66,9 @@ bool D3D12Module::init()
       if (!mFenceEvent)
           return false;
 
+    // 13.- Collect the hardware snapshot
+    hardwareInfo.collectHardwareInfo(mAdapter.Get(), mDevice.Get());
+
     return true;
 }
 

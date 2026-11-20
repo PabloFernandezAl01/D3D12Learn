@@ -11,6 +11,9 @@
     <ClCompile Include="Utils\Logger.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
+    <ClCompile Include="Utils\HardwareInfo.cpp">
+      <Filter>Utils</Filter>
+    </ClCompile>
     <ClCompile Include="Utils\DebugDrawPass.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
@@ -101,6 +104,9 @@
       <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="Utils\Logger.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="Utils\HardwareInfo.h">
       <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="Utils\Color.h">
