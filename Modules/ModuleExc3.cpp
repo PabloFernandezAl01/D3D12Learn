@@ -3,16 +3,16 @@
 #include "D3D12Module.h"
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
+#include "Utils/DebugDrawPass.h"
+
+#include <cmath>
 
 namespace
 {
     constexpr UINT mvpConstantCount = sizeof(Matrix) / sizeof(UINT32);
 }
 
-ModuleExc3::ModuleExc3(const D3D12Module* d3d12, const ModuleResources* resources)
-    : d3d12(d3d12), resources(resources)
-{
-}
+ModuleExc3::ModuleExc3(const D3D12Module* d3d12, const ModuleResources* resources) : d3d12(d3d12), resources(resources) {}
 
 bool ModuleExc3::init()
 {
@@ -44,7 +44,10 @@ bool ModuleExc3::init()
     vertexBufferView.SizeInBytes = sizeof(vertices);
 
     // 5.- Init camera
-    camera.LookAt(Vector3(0.f, 10.f, 10.f), Vector3::Zero, Vector3::Up);
+    camera.LookAt(Vector3(0.f, 3.f, 10.f), Vector3::Zero, Vector3::Up);
+
+    // 6.- Init Debug Draw
+    debugDraw = std::make_unique<DebugDrawPass>(device, d3d12->getCommandQueue());
 
     return true;
 }
@@ -96,6 +99,12 @@ void ModuleExc3::render()
 
     // 8.- DRAW CALL
     commandList->DrawInstanced(3, 1, 0, 0);
+
+    // 9.- DEBUG DRAW CALLS
+    dd::xzSquareGrid(-10.f, 10.f, 0.f, 1.f, dd::colors::LightGray);
+    dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.f);
+
+    debugDraw->record(commandList, static_cast<uint32_t>(winWidth), static_cast<uint32_t>(winHeight), viewMatrix, projectionMatrix);
 }
 
 bool ModuleExc3::cleanUp()
@@ -105,10 +114,16 @@ bool ModuleExc3::cleanUp()
 
 void ModuleExc3::update(float dt)
 {
-    const Vector3 eye = camera.GetPostion();
-    const float remaining = std::max(0.f, eye.Length() - 3.f);
-    const float step = std::min(2.f * dt, remaining);
-    camera.SetPostion(eye + camera.GetForward() * step);
+    constexpr float loopDuration = 6.f;
+    animationAngle = std::fmod(animationAngle + XM_2PI * (dt / loopDuration), XM_2PI);
+
+    const float wave = std::sin(animationAngle);
+    const Matrix spin = Matrix::CreateRotationZ(animationAngle);
+    const Matrix tilt = Matrix::CreateRotationX(XMConvertToRadians(20.f) * wave);
+    const Matrix translation = Matrix::CreateTranslation(
+        1.5f * wave, 0.5f * std::sin(2.f * animationAngle), 0.f);
+
+    modelMatrix = spin * tilt * translation;
 }
 
 bool ModuleExc3::createRootSignature()
@@ -160,6 +175,10 @@ bool ModuleExc3::createPSO()
     psoDesc.SampleMask = 0xffffffff;
     psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
     psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+
+    // Depth Stencil parameters
+    psoDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
+    psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
 
     return SUCCEEDED(device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso)));
 }

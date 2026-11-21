@@ -37,6 +37,12 @@ public:
             mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV));
     }
 
+    inline D3D12_CPU_DESCRIPTOR_HANDLE getDSVDescriptor()  const
+    {
+        return CD3DX12_CPU_DESCRIPTOR_HANDLE(mDsvHeap->GetCPUDescriptorHandleForHeapStart(), 0,
+            mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV));
+    }
+
     inline uint64_t GetBuffersWidth() const { return mWidth; }
     inline uint64_t GetBuffersHeight() const { return mHeight; }
 
@@ -48,8 +54,8 @@ private:
     bool createCommandAllocators();
     bool createCommandList();
     bool createSwapChain();
-    bool createDescriptorHeap();
     bool createRenderTargetViews();
+    bool createDepthStencilView();
 
     void waitForFence(UINT64 value);
 
@@ -83,11 +89,14 @@ private:
 
     // Current Frame
     UINT mCurrentBuffer;
-    UINT mRtvDescriptorSize;
     ComPtr<ID3D12DescriptorHeap> mRtvHeap;
     ComPtr<ID3D12Resource> mRenderTargets[backbufferCount];
     ComPtr<IDXGISwapChain3> mSwapChain;
     CD3DX12_RESOURCE_BARRIER renderTargetBarrier{};
+
+    // Depth stencil buffer
+    ComPtr<ID3D12DescriptorHeap> mDsvHeap;
+    ComPtr<ID3D12Resource> depthStencilBuffer;
 
     // Fence CPU-GPU sync
     UINT64 mFrameCounter;

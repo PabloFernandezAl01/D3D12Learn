@@ -6,6 +6,7 @@
 
 class D3D12Module;
 class ModuleResources;
+class DebugDrawPass;
 
 class ModuleExc3 : public Module
 {
@@ -43,6 +44,9 @@ private:
     bool createRootSignature();
     bool createPSO();
 
+    // Debug Draw
+    std::unique_ptr<DebugDrawPass> debugDraw;
+
     const D3D12Module* d3d12;
     const ModuleResources* resources;
     ID3D12Device5* device = nullptr;
@@ -58,4 +62,7 @@ private:
 
     Camera camera{};
     Matrix modelMatrix{};
+
+    // Triangle Animation
+    float animationAngle = 0.f;
 };
