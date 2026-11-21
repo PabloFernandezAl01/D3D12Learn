@@ -4,6 +4,11 @@
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
 
+namespace
+{
+    constexpr UINT mvpConstantCount = sizeof(Matrix) / sizeof(UINT32);
+}
+
 ModuleExc3::ModuleExc3(const D3D12Module* d3d12, const ModuleResources* resources)
     : d3d12(d3d12), resources(resources)
 {
@@ -18,7 +23,7 @@ bool ModuleExc3::init()
     commandList = d3d12->getCommandList();
 
     if (!device || !commandList)
-        return false;;
+        return false;
 
     // 1.- Root signature
     if (!createRootSignature())
@@ -30,17 +35,25 @@ bool ModuleExc3::init()
 
     // 3.- Create VERTEX buffer
     vertexBuffer = resources->CreateDefaultBuffer(vertices, sizeof(vertices));
+    if (!vertexBuffer)
+        return false;
 
     // 4.- Fill Vertex Buffer View
     vertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
     vertexBufferView.StrideInBytes = sizeof(Vertex);
     vertexBufferView.SizeInBytes = sizeof(vertices);
 
+    // 5.- Init camera
+    camera.LookAt(Vector3(0.f, 10.f, 10.f), Vector3::Zero, Vector3::Up);
+
     return true;
 }
 
 void ModuleExc3::render()
 {
+    const float winWidth = float(d3d12->GetBuffersWidth());
+    const float winHeight = float(d3d12->GetBuffersHeight());
+
     // 1.- Set PSO
     commandList->SetPipelineState(pso.Get());
 
@@ -51,25 +64,37 @@ void ModuleExc3::render()
     // 3.- SET ROOT SIGNATURE
     commandList->SetGraphicsRootSignature(rootSignature.Get());
 
-    // 4.- SET VERTEX BUFFER
+    // 4.- ASSIGN THE MVP AS ROOT CONSTANTS
+
+        // 4.1.- VIEW MATRIX
+        const Matrix viewMatrix = camera.GetViewMatrix();
+
+        // 4.2.- PROJECTION MATRIX
+        const Matrix projectionMatrix = Matrix::CreatePerspectiveFieldOfView(
+        XMConvertToRadians(camera.GetFOV()), winWidth / winHeight,
+        camera.GetNearPlane(), camera.GetFarPlane());
+
+        // 4.3.- TRANSPOSE for the column-major layout declared in HLSL.
+        const Matrix mvp = (modelMatrix * viewMatrix * projectionMatrix).Transpose();
+        commandList->SetGraphicsRoot32BitConstants(0, mvpConstantCount, &mvp, 0);
+
+    // 5.- SET VERTEX BUFFER
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
 
-    // 5.- VIEWPORT & SCISSOR
+    // 6.- VIEWPORT & SCISSOR
 
         // 5.1 - Set Viewport
-    float winWidth = float(d3d12->GetBuffersWidth());
-    float winHeight = float(d3d12->GetBuffersHeight());
-    viewport = { 0.0, 0.0, winWidth, winHeight , 0.0, 1.0 };
-    commandList->RSSetViewports(1, &viewport);
+        viewport = { 0.0, 0.0, winWidth, winHeight , 0.0, 1.0 };
+        commandList->RSSetViewports(1, &viewport);
 
-    // 5.2.- Set Scissor
-    scissor = { 0, 0, long(winWidth), long(winHeight) };
-    commandList->RSSetScissorRects(1, &scissor);
+        // 5.2.- Set Scissor
+        scissor = { 0, 0, long(winWidth), long(winHeight) };
+        commandList->RSSetScissorRects(1, &scissor);
 
-    // 6.- PRIMITIVE TOPOLOGY
+    // 7.- PRIMITIVE TOPOLOGY
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // 7.- DRAW CALL
+    // 8.- DRAW CALL
     commandList->DrawInstanced(3, 1, 0, 0);
 }
 
@@ -78,10 +103,23 @@ bool ModuleExc3::cleanUp()
     return true;
 }
 
+void ModuleExc3::update(float dt)
+{
+    const Vector3 eye = camera.GetPostion();
+    const float remaining = std::max(0.f, eye.Length() - 3.f);
+    const float step = std::min(2.f * dt, remaining);
+    camera.SetPostion(eye + camera.GetForward() * step);
+}
+
 bool ModuleExc3::createRootSignature()
 {
+    // 1.- Root parameter
+    CD3DX12_ROOT_PARAMETER rootParameter{};
+    rootParameter.InitAsConstants(mvpConstantCount, 0);
+
+    // 2.- Root Signature
     CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
-    rootSignatureDesc.Init(0, nullptr, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+    rootSignatureDesc.Init(1, &rootParameter, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
     ComPtr<ID3DBlob> blob;
     if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
@@ -101,8 +139,8 @@ bool ModuleExc3::createPSO()
     psoDesc.pRootSignature = rootSignature.Get();
 
     // Read VS and PS
-    auto dataVS = DX::ReadData(L"Exercise2VS.cso");
-    auto dataPS = DX::ReadData(L"Exercise2PS.cso");
+    auto dataVS = DX::ReadData(L"Exercise3VS.cso");
+    auto dataPS = DX::ReadData(L"Exercise3PS.cso");
 
     // Assign them to the PSO
     psoDesc.VS = { dataVS.data(), dataVS.size() };
@@ -124,14 +162,4 @@ bool ModuleExc3::createPSO()
     psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
 
     return SUCCEEDED(device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso)));
-}
-
-bool ModuleExc3::initMVPMatrix()
-{
-
-    mvpMatrix.modelMatrix = SimpleMath::Matrix::Identity;
-    mvpMatrix.viewMatrix = SimpleMath::Matrix::Identity;
-    mvpMatrix.modelMatrix = SimpleMath::Matrix::Identity;
-
-    return true;
 }

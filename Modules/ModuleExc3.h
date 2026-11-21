@@ -2,6 +2,7 @@
 
 #include "Module.h"
 #include "Math/SimpleMath.h"
+#include "Utils/Camera.h"
 
 class D3D12Module;
 class ModuleResources;
@@ -16,6 +17,7 @@ public:
     bool init() override;
     void render() override;
     bool cleanUp() override;
+    void update(float dt) override;
 
 private:
 
@@ -24,7 +26,6 @@ private:
         float x, y, z;
     };
 
-    // Already in Clipping space (NO transformations needed)
     Vertex vertices[3] =
     {
          {-1.0f, -1.0f, 0.0f }, // 0
@@ -41,7 +42,6 @@ private:
 
     bool createRootSignature();
     bool createPSO();
-    bool initMVPMatrix();
 
     const D3D12Module* d3d12;
     const ModuleResources* resources;
@@ -55,4 +55,7 @@ private:
 
     D3D12_VIEWPORT viewport{};
     D3D12_RECT scissor{};
+
+    Camera camera{};
+    Matrix modelMatrix{};
 };
