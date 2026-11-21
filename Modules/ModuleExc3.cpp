@@ -107,11 +107,6 @@ void ModuleExc3::render()
     debugDraw->record(commandList, static_cast<uint32_t>(winWidth), static_cast<uint32_t>(winHeight), viewMatrix, projectionMatrix);
 }
 
-bool ModuleExc3::cleanUp()
-{
-    return true;
-}
-
 void ModuleExc3::update(float dt)
 {
     constexpr float loopDuration = 6.f;

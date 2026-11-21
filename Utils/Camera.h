@@ -39,8 +39,8 @@ private:
 	Vector3 right;
 	Vector3 up;
 
-	float nearPlane;
-	float farPlane;
-	float fov;
+	float nearPlane = 0.1f;
+	float farPlane = 1024.f;
+	float fov = 45.f;
 
 };

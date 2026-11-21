@@ -17,7 +17,6 @@ public:
 
     bool init() override;
     void render() override;
-    bool cleanUp() override;
     void update(float dt) override;
 
 private:
@@ -33,13 +32,6 @@ private:
          { 0.0f, 1.0f, 0.0f },  // 1
          { 1.0f, -1.0f, 0.0f }  // 2
     };
-
-    struct MVP
-    {
-        SimpleMath::Matrix modelMatrix;
-        SimpleMath::Matrix viewMatrix;
-        SimpleMath::Matrix projectionMatrix;
-    } mvpMatrix;
 
     bool createRootSignature();
     bool createPSO();

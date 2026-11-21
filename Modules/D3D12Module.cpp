@@ -52,20 +52,20 @@ bool D3D12Module::init()
     if (!createSwapChain())
         return false;
 
-    // 10.- Create Descriptor Heap for the Render Target Views (one for each buffer)
-    if (!createRenderTargetViews())
+    // 10.- Create the RTV and DSV descriptor heaps
+    if (!createDescriptorHeaps())
         return false;
 
-    // 11.- Create Descriptor Heap for the Depth Stencil View
-    if (!createDepthStencilView())
+    // 11.- Create the render target and depth stencil views
+    if (!createRenderTargetViews() || !createDepthStencilView())
         return false;
 
-    // 11.- Create Event
+    // 12.- Create Event
     mFenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
       if (!mFenceEvent)
           return false;
 
-    // 12.- Collect the hardware snapshot
+    // 13.- Collect the hardware snapshot
     hardwareInfo.collectHardwareInfo(mAdapter.Get(), mDevice.Get());
     hardwareRefreshElapsed = 0.0;
 
@@ -144,30 +144,35 @@ bool D3D12Module::createCommandList()
     return true;
 }
 
-bool D3D12Module::createRenderTargetViews()
+bool D3D12Module::createDescriptorHeaps()
 {
-    // 1.- Create a Heap Descriptor for the RTV
-    D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = {};
-    rtvHeapDesc.NumDescriptors = backbufferCount;
-    rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-    rtvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+    D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
+    heapDesc.NumDescriptors = backbufferCount;
+    heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+    heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
 
-    if (FAILED(mDevice->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&mRtvHeap))))
+    if (FAILED(mDevice->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&mRtvHeap))))
         return false;
 
-    UINT mRtvDescriptorSize = mDevice->GetDescriptorHandleIncrementSize(
+    heapDesc.NumDescriptors = 1;
+    heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+    return SUCCEEDED(mDevice->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&mDsvHeap)));
+}
+
+bool D3D12Module::createRenderTargetViews()
+{
+    const UINT rtvDescriptorSize = mDevice->GetDescriptorHandleIncrementSize(
         D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle(mRtvHeap->GetCPUDescriptorHandleForHeapStart());
 
-    // 2.- Create a RTV for each frame.
     for (UINT n = 0; n < backbufferCount; n++)
     {
         if (FAILED(mSwapChain->GetBuffer(n, IID_PPV_ARGS(&mRenderTargets[n]))))
             return false;
 
         mDevice->CreateRenderTargetView(mRenderTargets[n].Get(), nullptr, rtvHandle);
-        rtvHandle.ptr += (1 * mRtvDescriptorSize);
+        rtvHandle.ptr += rtvDescriptorSize;
     }
 
     return true;
@@ -188,16 +193,7 @@ bool D3D12Module::createDepthStencilView()
     if (!SUCCEEDED(mDevice->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_DEPTH_WRITE, &clearValue, IID_PPV_ARGS(&depthStencilBuffer))))
         return false;
 
-    // Create a Heap Descriptor for the DSV
-    D3D12_DESCRIPTOR_HEAP_DESC dsvHeapDesc = {};
-    dsvHeapDesc.NumDescriptors = 1;
-    dsvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
-    dsvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-
-    if (FAILED(mDevice->CreateDescriptorHeap(&dsvHeapDesc, IID_PPV_ARGS(&mDsvHeap))))
-        return false;
-
-    mDevice->CreateDepthStencilView(depthStencilBuffer.Get(), nullptr, mDsvHeap->GetCPUDescriptorHandleForHeapStart());
+    mDevice->CreateDepthStencilView(depthStencilBuffer.Get(), nullptr, getDSVDescriptor());
 
     return true;
 }

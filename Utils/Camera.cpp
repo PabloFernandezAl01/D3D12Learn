@@ -8,17 +8,11 @@ Camera::Camera()
 	target = eye + forward;
 	right = Vector3::Right;
 	up = Vector3::Up;
-	nearPlane = 0.1f;
-	farPlane = 1024.f;
-	fov = 45.f;
 }
 
 Camera::Camera(const Vector3& eye, const Vector3& target, const Vector3& up)
 {
 	LookAt(eye, target, up);
-	nearPlane = 0.1f;
-	farPlane = 1024.f;
-	fov = 45.f;
 }
 
 void Camera::LookAt(const Vector3& eye, const Vector3& target, const Vector3& up)

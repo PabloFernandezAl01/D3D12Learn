@@ -39,8 +39,7 @@ public:
 
     inline D3D12_CPU_DESCRIPTOR_HANDLE getDSVDescriptor()  const
     {
-        return CD3DX12_CPU_DESCRIPTOR_HANDLE(mDsvHeap->GetCPUDescriptorHandleForHeapStart(), 0,
-            mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV));
+        return mDsvHeap->GetCPUDescriptorHandleForHeapStart();
     }
 
     inline uint64_t GetBuffersWidth() const { return mWidth; }
@@ -54,6 +53,7 @@ private:
     bool createCommandAllocators();
     bool createCommandList();
     bool createSwapChain();
+    bool createDescriptorHeaps();
     bool createRenderTargetViews();
     bool createDepthStencilView();
 
