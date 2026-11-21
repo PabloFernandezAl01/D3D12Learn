@@ -5,8 +5,6 @@
 
 #include <cmath>
 
-// Helper functions
-
 D3D12Module::D3D12Module(HWND hWnd, uint64_t width, uint64_t height) : mWidth(width), mHeight(height), hWnd(hWnd)
 {
     mRtvDescriptorSize = 0;

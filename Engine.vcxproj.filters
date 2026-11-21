@@ -5,6 +5,9 @@
     <ClCompile Include="Utils\EngineTimer.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
+    <ClCompile Include="Utils\Camera.cpp">
+      <Filter>Utils</Filter>
+    </ClCompile>
     <ClCompile Include="Utils\GameTimer.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
@@ -73,6 +76,9 @@
     <ClCompile Include="Modules\ModuleExc2.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
+    <ClCompile Include="Modules\ModuleExc3.cpp">
+      <Filter>Modules</Filter>
+    </ClCompile>
     <ClCompile Include="Modules\ModuleEditor.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
@@ -98,6 +104,9 @@
       <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="Utils\EngineTimer.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="Utils\Camera.h">
       <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="Utils\GameTimer.h">
@@ -162,6 +171,9 @@
     <ClInclude Include="Modules\ModuleExc2.h">
       <Filter>Modules</Filter>
     </ClInclude>
+    <ClInclude Include="Modules\ModuleExc3.h">
+      <Filter>Modules</Filter>
+    </ClInclude>
     <ClInclude Include="Modules\ModuleEditor.h">
       <Filter>Modules</Filter>
     </ClInclude>
@@ -203,6 +215,12 @@
       <Filter>Shaders</Filter>
     </FxCompile>
     <FxCompile Include="Shaders\Exercise2PS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="Shaders\Exercise3PS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="Shaders\Exercise3VS.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
   </ItemGroup>

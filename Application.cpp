@@ -3,6 +3,7 @@
 #include "Modules/ModuleInput.h"
 #include "Modules/ModuleExc1.h"
 #include "Modules/ModuleExc2.h"
+#include "Modules/ModuleExc3.h"
 #include "Modules/D3D12Module.h"
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleEditor.h"
@@ -31,8 +32,11 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     //// Exercise 1
     //modules.push_back(new ModuleExc1(d3d12));
 
-    // Exercise 2
-    modules.push_back(new ModuleExc2(d3d12, resources));
+    //// Exercise 2
+    //modules.push_back(new ModuleExc2(d3d12, resources));
+
+    // Exercise 3
+    modules.push_back(new ModuleExc3(d3d12, resources));
 
     // Editor (After the exercises so the windows are in front)
     modules.push_back(editor);
@@ -63,15 +67,15 @@ bool Application::init()
 
 void Application::update()
 {
+    if (appPaused)
+        return;
+
     const double frameStart = eTimer.RealTimeSinceStart();
 
     eTimer.Tick();
     auto rdt = eTimer.RealDeltaTime();
 
     d3d12->updateHardwareInfo(rdt);
-
-    if (appPaused)
-        return;
 
     // Game clock tick
     gTimer.Update(rdt);
