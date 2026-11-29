@@ -359,10 +359,7 @@ void D3D12Module::preRender()
     mCommandList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.f, 0, 0, nullptr);
 }
 
-void D3D12Module::render()
-{
-
-}
+void D3D12Module::render() {}
 
 void D3D12Module::postRender()
 {

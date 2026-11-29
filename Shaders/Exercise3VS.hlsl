@@ -1,9 +1,18 @@
 cbuffer Transforms : register(b0)
 {
-    column_major float4x4 mvp;
+    float4x4 mvp;
 };
 
-float4 main(float3 pos : MY_POSITION) : SV_POSITION
+struct VSOutput
 {
-    return mul(float4(pos, 1.0), mvp);
+    float4 position : SV_POSITION;
+    float3 color : COLOR0;
+};
+
+VSOutput main(float3 pos : MY_POSITION, float3 color : COLOR0)
+{
+    VSOutput output;
+    output.position = mul(float4(pos, 1.0), mvp);
+    output.color = color;
+    return output;
 }

@@ -12,6 +12,7 @@ public:
 	Camera();
 	Camera(const Vector3& eye, const Vector3& target, const Vector3& up);
 
+	void update(float dt);
 	void LookAt(const Vector3& eye, const Vector3& target, const Vector3& up);
 	Vector3 GetForward() const { return forward; }
 
@@ -42,5 +43,7 @@ private:
 	float nearPlane = 0.1f;
 	float farPlane = 1024.f;
 	float fov = 45.f;
+
+	bool rightMouseWasDown = false;
 
 };

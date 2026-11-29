@@ -8,7 +8,9 @@
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleEditor.h"
 #include "Utils/Logger.h"
+#include "Utils/PlatformHelpers.h"
 
+#include <cmath>
 #include <numeric>
 #include <thread>
 
@@ -114,7 +116,21 @@ void Application::update()
         * long enough. 
         */
         if (sleepTime > 0.0)
-            std::this_thread::sleep_for(std::chrono::duration<double>(sleepTime));
+        {
+            static const DirectX::ScopedHandle frameTimer(CreateWaitableTimerExW(
+                nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                TIMER_MODIFY_STATE | SYNCHRONIZE));
+
+            // A negative due time specifies a relative wait in 100 ns units.
+            LARGE_INTEGER dueTime{};
+            dueTime.QuadPart = -static_cast<LONGLONG>(std::ceil(sleepTime * 10'000'000.0));
+
+            if (!frameTimer || !SetWaitableTimer(frameTimer.get(), &dueTime, 0, nullptr, nullptr, FALSE)
+                || WaitForSingleObject(frameTimer.get(), INFINITE) != WAIT_OBJECT_0)
+            {
+                std::this_thread::sleep_for(std::chrono::duration<double>(sleepTime));
+            }
+        }
     }
 
     /*LOG(*logger, "Esto es un LOG");

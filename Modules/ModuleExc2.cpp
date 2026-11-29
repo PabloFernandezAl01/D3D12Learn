@@ -52,7 +52,10 @@ void ModuleExc2::render()
     // 4.- SET VERTEX BUFFER
     commandList->IASetVertexBuffers(0, 1, &mVertexBufferView);
 
-    // 5.- VIEWPORT & SCISSOR
+    // 5.- PRIMITIVE TOPOLOGY
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+    // 6.- VIEWPORT & SCISSOR
 
         // 5.1 - Set Viewport
         float winWidth = float(d3d12->GetBuffersWidth());
@@ -63,9 +66,6 @@ void ModuleExc2::render()
         // 5.2.- Set Scissor
         scissor = { 0, 0, long(winWidth), long(winHeight) };
         commandList->RSSetScissorRects(1, &scissor);
-
-    // 6.- PRIMITIVE TOPOLOGY
-    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
     // 7.- DRAW CALL
     commandList->DrawInstanced(3, 1, 0, 0);

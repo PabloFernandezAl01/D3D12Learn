@@ -1,5 +1,6 @@
 #include "Globals.h"
 #include "ModuleExc3.h"
+#include "Application.h"
 #include "D3D12Module.h"
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
@@ -77,7 +78,7 @@ void ModuleExc3::render()
         XMConvertToRadians(camera.GetFOV()), winWidth / winHeight,
         camera.GetNearPlane(), camera.GetFarPlane());
 
-        // 4.3.- TRANSPOSE for the column-major layout declared in HLSL.
+        // 4.3.- TRANSPOSE to ensure column-major memory compatibility with HSLS
         const Matrix mvp = (modelMatrix * viewMatrix * projectionMatrix).Transpose();
         commandList->SetGraphicsRoot32BitConstants(0, mvpConstantCount, &mvp, 0);
 
@@ -109,14 +110,16 @@ void ModuleExc3::render()
 
 void ModuleExc3::update(float dt)
 {
+    // Use the real frame time so the scene camera can move while the game is paused.
+    camera.update(app->getRealDeltaTime());
+
     constexpr float loopDuration = 6.f;
     animationAngle = std::fmod(animationAngle + XM_2PI * (dt / loopDuration), XM_2PI);
 
     const float wave = std::sin(animationAngle);
     const Matrix spin = Matrix::CreateRotationZ(animationAngle);
     const Matrix tilt = Matrix::CreateRotationX(XMConvertToRadians(20.f) * wave);
-    const Matrix translation = Matrix::CreateTranslation(
-        1.5f * wave, 0.5f * std::sin(2.f * animationAngle), 0.f);
+    const Matrix translation = Matrix::CreateTranslation(1.5f * wave, 0.5f * std::sin(2.f * animationAngle), 0.f);
 
     modelMatrix = spin * tilt * translation;
 }
@@ -157,7 +160,8 @@ bool ModuleExc3::createPSO()
     psoDesc.PS = { dataPS.data(), dataPS.size() };
 
     // Create the input layout descriptor
-    D3D12_INPUT_ELEMENT_DESC layout[] = { {"MY_POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0} };
+    D3D12_INPUT_ELEMENT_DESC layout[] = { {"MY_POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+                                          {"COLOR", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0} };
 
     // Assing it to the PSO
     psoDesc.InputLayout = { layout, sizeof(layout) / sizeof(D3D12_INPUT_ELEMENT_DESC) };

@@ -47,6 +47,7 @@ public:
 
     int getFPSLimit() const { return fpsLimit; }
     void setFPSLimit(int value) { fpsLimit = value; }
+    float getRealDeltaTime() const { return static_cast<float>(eTimer.RealDeltaTime()); }
     float getTimeScale() const { return timeScale; }
     void setTimeScale(float value) { timeScale = value; gTimer.SetScale(timeScale); }
 
@@ -63,9 +64,6 @@ public:
 private:
 
     void updateFrameStatistics(double realDeltaTime);
-
-    enum { MAX_FPS_TICKS = 30 };
-    typedef std::array<uint64_t, MAX_FPS_TICKS> TickList;
 
     std::vector<Module*> modules;
 

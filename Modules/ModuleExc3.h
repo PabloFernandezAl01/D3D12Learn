@@ -21,16 +21,18 @@ public:
 
 private:
 
+
     struct Vertex
     {
         float x, y, z;
+        float r, g, b;
     };
 
     Vertex vertices[3] =
     {
-         {-1.0f, -1.0f, 0.0f }, // 0
-         { 0.0f, 1.0f, 0.0f },  // 1
-         { 1.0f, -1.0f, 0.0f }  // 2
+        { -1.f, -1.f, 0.f,  1.00f, 0.38f, 0.28f },
+        {  0.f,  1.f, 0.f,  0.18f, 0.94f, 0.68f },
+        {  1.f, -1.f, 0.f,  0.55f, 0.32f, 1.00f }
     };
 
     bool createRootSignature();
