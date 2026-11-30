@@ -2,6 +2,7 @@
 
 #include "Module.h"
 #include <dxgi1_6.h>
+#include <string>
 
 class D3D12Module;
 class ID3D12Resource;
@@ -17,6 +18,7 @@ public:
 
     ComPtr<ID3D12Resource> CreateUploadBuffer(const void* data, size_t bufferSize) const;
     ComPtr<ID3D12Resource> CreateDefaultBuffer(const void* data, size_t bufferSize) const;
+    ComPtr<ID3D12Resource> CreateTextureFromFile(const std::wstring& filePath) const;
 
 private:
 

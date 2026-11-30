@@ -4,6 +4,7 @@
 #include "Modules/ModuleExc1.h"
 #include "Modules/ModuleExc2.h"
 #include "Modules/ModuleExc3.h"
+#include "Modules/ModuleExc4.h"
 #include "Modules/D3D12Module.h"
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleEditor.h"
@@ -37,10 +38,13 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     //// Exercise 2
     //modules.push_back(new ModuleExc2(d3d12, resources));
 
-    // Exercise 3
-    modules.push_back(new ModuleExc3(d3d12, resources));
+    //// Exercise 3
+    //modules.push_back(new ModuleExc3(d3d12, resources));
 
-    // Editor (After the exercises so the windows are in front)
+    // Exercise 4
+    modules.push_back(new ModuleExc4(d3d12, resources));
+
+    // Editor (After the exercises so the UI is in front)
     modules.push_back(editor);
 }
 
@@ -110,10 +114,10 @@ void Application::update()
         * QUICK EXAMPLE:
         * If I want to limit the FPS to 30 (for example) means that
         * every frame need to last 33,33 milisenconds Why? Because we 
-        * know that 60FPS means 16,67 miliseconds. If the frame took
-        * less than that, let's say 20 miliseconds, I have to wait 
-        * the other 13,33 (33,33-20) milisenconds in order to make the frame
-        * long enough. 
+        * know that 60FPS means 16,67 miliseconds for each frame. 
+        * If the frame took less than that, let's say 20 miliseconds
+        * I have to wait the other 13,33 (33,33-20) milisenconds in order
+        * to make the frame long enough. 
         */
         if (sleepTime > 0.0)
         {

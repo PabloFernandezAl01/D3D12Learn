@@ -62,7 +62,8 @@ private:
     // Instance to the Window
     HWND hWnd;
 
-    // Static data is collected at initialization; video memory is refreshed periodically.
+    // Static data is collected at initialization and
+    // video memory is refreshed periodically.
     HardwareInfo hardwareInfo;
     double hardwareRefreshElapsed = 0.0;
     static constexpr double hardwareRefreshInterval = 0.5;

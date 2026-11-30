@@ -1,6 +1,9 @@
 #include "Globals.h"
 #include "ModuleResources.h"
 #include "D3D12Module.h"
+#include "DirectXTex.h"
+
+#include <filesystem>
 
 ModuleResources::ModuleResources(D3D12Module* d3d12) : d3d12(d3d12) {};
 
@@ -107,4 +110,111 @@ ComPtr<ID3D12Resource> ModuleResources::CreateDefaultBuffer(const void* data, si
 		d3d12->flush();
 
 	return defaultBuffer;
+}
+
+ComPtr<ID3D12Resource> ModuleResources::CreateTextureFromFile(const std::wstring& filePath) const
+{
+	DirectX::ScratchImage image;
+
+	// 1.- Substract the extension to determine the format
+	std::wstring ext = std::filesystem::path(filePath).extension();
+
+	// 2.- Load the texture with the correct format
+	HRESULT hr;
+	if (_wcsicmp(ext.c_str(), L".dds") == 0)
+	{
+		hr = LoadFromDDSFile(filePath.c_str(), DDS_FLAGS_NONE, nullptr, image);
+	}
+	else if (_wcsicmp(ext.c_str(), L".tga") == 0)
+	{
+		hr = LoadFromTGAFile(filePath.c_str(), nullptr, image);
+	}
+	else
+		hr = LoadFromWICFile(filePath.c_str(), WIC_FLAGS_NONE, nullptr, image);
+
+	if (FAILED(hr))
+		return nullptr;
+
+	// 3.- Generate mipmaps
+	if (image.GetMetadata().mipLevels == 1 && !DirectX::IsCompressed(image.GetMetadata().format))
+	{
+		DirectX::ScratchImage mipChain;
+		if (SUCCEEDED(DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), DirectX::TEX_FILTER_DEFAULT, 0, mipChain)))
+			image = std::move(mipChain);
+	}
+
+	// 4.- Create the texture in the DEFAULT heap
+	ComPtr<ID3D12Resource> texture;
+	if (FAILED(CreateTexture(d3d12->getDevice(), image.GetMetadata(), texture.GetAddressOf())))
+		return nullptr;
+
+	// 5.- Ensure that the subresources data to map to the staging buffer follows the copy footprint rules
+	std::vector<D3D12_SUBRESOURCE_DATA> subResources;
+	if (FAILED(PrepareUpload
+	(
+		d3d12->getDevice(),
+		image.GetImages(),
+		image.GetImageCount(),
+		image.GetMetadata(),
+		subResources
+	)))
+	{
+		return nullptr;
+	}
+
+	// 6.- Create the STAGING BUFFER
+	ComPtr<ID3D12Resource> stagingBuffer;
+
+	const UINT numSubresources = static_cast<UINT>(subResources.size());
+	const UINT64 size = GetRequiredIntermediateSize(texture.Get(), 0, numSubresources);
+	CD3DX12_HEAP_PROPERTIES uploadHeap(D3D12_HEAP_TYPE_UPLOAD);
+	CD3DX12_RESOURCE_DESC bufferDesc = CD3DX12_RESOURCE_DESC::Buffer(size);
+
+	if (FAILED(d3d12->getDevice()->CreateCommittedResource
+	(
+		&uploadHeap,
+		D3D12_HEAP_FLAG_NONE,
+		&bufferDesc,
+		D3D12_RESOURCE_STATE_GENERIC_READ,
+		nullptr,
+		IID_PPV_ARGS(&stagingBuffer)
+	)))
+	{
+		return nullptr;
+	}
+
+	// 7.- Two steps in one call:
+	// A.- Copies the texture data to the staging buffer (Map & UnMap)
+	// B.- Records the copy from the STAGING buffer to the DEFAULT buffer (CopyTextureRegion)
+
+		// 7.1.- Reset command allocator
+		mCommandAllocator->Reset();
+
+		// 7.2.- Reset command list
+		mCommandList->Reset(mCommandAllocator.Get(), nullptr);
+
+		// 7.3 - Record the copy
+		UINT64 error = UpdateSubresources(mCommandList.Get(), texture.Get(), stagingBuffer.Get(), 0, 0, numSubresources, subResources.data());
+		if (error == 0)
+		{
+			mCommandList->Close();
+			return nullptr;
+		}
+
+		// 7.4 - Create a resource barrier to make the transition of the texture to COPY_DEST to PIXEL_SHADER_RESOURCE
+		CD3DX12_RESOURCE_BARRIER textureBarrier = CD3DX12_RESOURCE_BARRIER::Transition(texture.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+		mCommandList->ResourceBarrier(1, &textureBarrier);
+
+		// 7.4.- Close the command list
+		mCommandList->Close();
+
+		// 7.5.- Execute the command
+		ID3D12CommandList* lists[] = { mCommandList.Get() };
+		d3d12->getCommandQueue()->ExecuteCommandLists(1, lists);
+
+		// 7.6.- Wait for the GPU to finish the copy
+		d3d12->flush();
+
+
+	return texture;
 }

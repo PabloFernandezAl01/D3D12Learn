@@ -1,0 +1,183 @@
+#include "Globals.h"
+#include "ModuleExc4.h"
+#include "Application.h"
+#include "D3D12Module.h"
+#include "Utils/ReadData.h"
+#include "Modules/ModuleResources.h"
+#include "Utils/DebugDrawPass.h"
+
+#include <cmath>
+
+namespace
+{
+    constexpr UINT mvpConstantCount = sizeof(Matrix) / sizeof(UINT32);
+}
+
+ModuleExc4::ModuleExc4(const D3D12Module* d3d12, const ModuleResources* resources) : d3d12(d3d12), resources(resources) {}
+
+bool ModuleExc4::init()
+{
+    if (!d3d12 || !resources)
+        return false;
+
+    device = d3d12->getDevice();
+    commandList = d3d12->getCommandList();
+
+    if (!device || !commandList)
+        return false;
+
+    // 1.- Root signature
+    if (!createRootSignature())
+        return false;
+
+    // 2.- Pipeline State Object
+    if (!createPSO())
+        return false;
+
+    // 3.- Create VERTEX buffer
+    vertexBuffer = resources->CreateDefaultBuffer(vertices, sizeof(vertices));
+    if (!vertexBuffer)
+        return false;
+
+    // 4.- Fill Vertex Buffer View
+    vertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
+    vertexBufferView.StrideInBytes = sizeof(Vertex);
+    vertexBufferView.SizeInBytes = sizeof(vertices);
+
+    // 5.- Init camera
+    camera.LookAt(Vector3(0.f, 3.f, 10.f), Vector3::Zero, Vector3::Up);
+
+    // 6.- Init Debug Draw
+    debugDraw = std::make_unique<DebugDrawPass>(device, d3d12->getCommandQueue());
+
+    return true;
+}
+
+void ModuleExc4::render()
+{
+    const float winWidth = float(d3d12->GetBuffersWidth());
+    const float winHeight = float(d3d12->GetBuffersHeight());
+
+    // 1.- Set PSO
+    commandList->SetPipelineState(pso.Get());
+
+    // 2.- CLEAR THE SCREEN
+    float clearColor[] = { 0.f, 0.f, 0.f, 1.f };
+    commandList->ClearRenderTargetView(d3d12->getRenderTargetDescriptor(), clearColor, 0, nullptr);
+
+    // 3.- SET ROOT SIGNATURE
+    commandList->SetGraphicsRootSignature(rootSignature.Get());
+
+    // 4.- ASSIGN THE MVP AS ROOT CONSTANTS
+
+        // 4.1.- VIEW MATRIX
+        const Matrix viewMatrix = camera.GetViewMatrix();
+
+        // 4.2.- PROJECTION MATRIX
+        const Matrix projectionMatrix = Matrix::CreatePerspectiveFieldOfView(
+        XMConvertToRadians(camera.GetFOV()), winWidth / winHeight,
+        camera.GetNearPlane(), camera.GetFarPlane());
+
+        // 4.3.- TRANSPOSE to ensure column-major memory compatibility with HSLS
+        const Matrix mvp = (modelMatrix * viewMatrix * projectionMatrix).Transpose();
+        commandList->SetGraphicsRoot32BitConstants(0, mvpConstantCount, &mvp, 0);
+
+    // 5.- SET VERTEX BUFFER
+    commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
+
+    // 6.- VIEWPORT & SCISSOR
+
+        // 5.1 - Set Viewport
+        viewport = { 0.0, 0.0, winWidth, winHeight , 0.0, 1.0 };
+        commandList->RSSetViewports(1, &viewport);
+
+        // 5.2.- Set Scissor
+        scissor = { 0, 0, long(winWidth), long(winHeight) };
+        commandList->RSSetScissorRects(1, &scissor);
+
+    // 7.- PRIMITIVE TOPOLOGY
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+    // 8.- DRAW CALL
+    commandList->DrawInstanced(3, 1, 0, 0);
+
+    // 9.- DEBUG DRAW CALLS
+    dd::xzSquareGrid(-10.f, 10.f, 0.f, 1.f, dd::colors::LightGray);
+    dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.f);
+
+    debugDraw->record(commandList, static_cast<uint32_t>(winWidth), static_cast<uint32_t>(winHeight), viewMatrix, projectionMatrix);
+}
+
+void ModuleExc4::update(float dt)
+{
+    // Use the real frame time so the scene camera can move while the game is paused.
+    camera.update(app->getRealDeltaTime());
+
+    constexpr float loopDuration = 6.f;
+    animationAngle = std::fmod(animationAngle + XM_2PI * (dt / loopDuration), XM_2PI);
+
+    const float wave = std::sin(animationAngle);
+    const Matrix spin = Matrix::CreateRotationZ(animationAngle);
+    const Matrix tilt = Matrix::CreateRotationX(XMConvertToRadians(20.f) * wave);
+    const Matrix translation = Matrix::CreateTranslation(1.5f * wave, 0.5f * std::sin(2.f * animationAngle), 0.f);
+
+    modelMatrix = spin * tilt * translation;
+}
+
+bool ModuleExc4::createRootSignature()
+{
+    // 1.- Root parameter
+    CD3DX12_ROOT_PARAMETER rootParameter{};
+    rootParameter.InitAsConstants(mvpConstantCount, 0);
+
+    // 2.- Root Signature
+    CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
+    rootSignatureDesc.Init(1, &rootParameter, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+
+    ComPtr<ID3DBlob> blob;
+    if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
+        return false;
+
+    if (FAILED(device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&rootSignature))))
+        return false;
+
+    return true;
+}
+
+bool ModuleExc4::createPSO()
+{
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
+
+    // Assign root signature
+    psoDesc.pRootSignature = rootSignature.Get();
+
+    // Read VS and PS
+    auto dataVS = DX::ReadData(L"Exercise4VS.cso");
+    auto dataPS = DX::ReadData(L"Exercise4PS.cso");
+
+    // Assign them to the PSO
+    psoDesc.VS = { dataVS.data(), dataVS.size() };
+    psoDesc.PS = { dataPS.data(), dataPS.size() };
+
+    // Create the input layout descriptor
+    D3D12_INPUT_ELEMENT_DESC layout[] = { {"MY_POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+                                          {"COLOR", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0} };
+
+    // Assing it to the PSO
+    psoDesc.InputLayout = { layout, sizeof(layout) / sizeof(D3D12_INPUT_ELEMENT_DESC) };
+
+    // Some PSO parameters
+    psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+    psoDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+    psoDesc.NumRenderTargets = 1;
+    psoDesc.SampleDesc = { 1, 0 };
+    psoDesc.SampleMask = 0xffffffff;
+    psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+    psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+
+    // Depth Stencil parameters
+    psoDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
+    psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
+
+    return SUCCEEDED(device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso)));
+}
