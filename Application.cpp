@@ -48,7 +48,7 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     //modules.push_back(new ModuleExc3(d3d12, resources));
 
     // Exercise 4
-    modules.push_back(new ModuleExc4(d3d12, resources, shaderDescriptors));
+    modules.push_back(new ModuleExc4(d3d12, resources, shaderDescriptors, samplers));
 
     // Editor (After the exercises so the UI is in front)
     modules.push_back(editor);

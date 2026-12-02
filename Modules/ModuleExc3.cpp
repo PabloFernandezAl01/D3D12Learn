@@ -110,7 +110,6 @@ void ModuleExc3::render()
 
 void ModuleExc3::update(float dt)
 {
-    // Use the real frame time so the scene camera can move while the game is paused.
     camera.update(app->getRealDeltaTime());
 
     constexpr float loopDuration = 6.f;

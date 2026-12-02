@@ -13,12 +13,14 @@ public:
     bool init() override;
     bool cleanUp() override;
 
-    D3D12_CPU_DESCRIPTOR_HANDLE GetCPUHandle(int index) 
+    inline ID3D12DescriptorHeap* GetHeap() { return samplersHeap.Get(); }
+
+    inline D3D12_CPU_DESCRIPTOR_HANDLE GetCPUHandle(int index) 
     {
         return CD3DX12_CPU_DESCRIPTOR_HANDLE(samplersHeap->GetCPUDescriptorHandleForHeapStart(), index, samplerDescriptorSize);
     }
 
-    D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(int index)
+    inline D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(int index)
     {
         return CD3DX12_GPU_DESCRIPTOR_HANDLE(samplersHeap->GetGPUDescriptorHandleForHeapStart(), index, samplerDescriptorSize);
     }

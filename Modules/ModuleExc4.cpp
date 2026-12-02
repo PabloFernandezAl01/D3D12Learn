@@ -5,6 +5,7 @@
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleShaderDescriptors.h"
+#include "Modules/ModuleSampler.h"
 #include "Utils/DebugDrawPass.h"
 
 #include <cmath>
@@ -14,12 +15,12 @@ namespace
     constexpr UINT mvpConstantCount = sizeof(Matrix) / sizeof(UINT32);
 }
 
-ModuleExc4::ModuleExc4(const D3D12Module* d3d12, const ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors) : 
-                                                    d3d12(d3d12), resources(resources), shaderDescriptors(shaderDescriptors) {}
+ModuleExc4::ModuleExc4(const D3D12Module* d3d12, const ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors, ModuleSampler* samplers) :
+                                                    d3d12(d3d12), resources(resources), shaderDescriptors(shaderDescriptors), samplers(samplers) {}
 
 bool ModuleExc4::init()
 {
-    if (!d3d12 || !resources || !shaderDescriptors)
+    if (!d3d12 || !resources || !shaderDescriptors || !samplers)
         return false;
 
     device = d3d12->getDevice();
@@ -47,17 +48,23 @@ bool ModuleExc4::init()
     vertexBufferView.SizeInBytes = sizeof(vertices);
 
     // 5.- Create the texture resource in the DEFAULT heap
-    quadTexture = resources->CreateTextureFromFile(L"dog.dds");
+    quadTexture = resources->CreateTextureFromFile(L"Assets/dog.dds");
 
     // 6.- Create the view descriptor using ModuleShaderDescriptors
     UINT textureHeapSlot = shaderDescriptors->CreateSRV(quadTexture.Get());
-    texCPUDescriptor = shaderDescriptors->GetCPUHandle(textureHeapSlot);
-    texGPUDescriptor = shaderDescriptors->GetGPUHandle(textureHeapSlot);
+    if (textureHeapSlot == UINT_MAX)
+        return false;
 
-    // 7.- Init camera
+    texCPUHandle = shaderDescriptors->GetCPUHandle(textureHeapSlot);
+    texGPUHandler = shaderDescriptors->GetGPUHandle(textureHeapSlot);
+
+    // 7.- Get the samplers GPU handle
+    samplerGPUHandler = samplers->GetGPUHandle(0);
+
+    // 8.- Init camera
     camera.LookAt(Vector3(0.f, 3.f, 10.f), Vector3::Zero, Vector3::Up);
 
-    // 8.- Init Debug Draw
+    // 9.- Init Debug Draw
     debugDraw = std::make_unique<DebugDrawPass>(device, d3d12->getCommandQueue());
 
     return true;
@@ -78,44 +85,60 @@ void ModuleExc4::render()
     // 3.- SET ROOT SIGNATURE
     commandList->SetGraphicsRootSignature(rootSignature.Get());
 
-    // 4.- ASSIGN THE MVP AS ROOT CONSTANTS
+    // 4.- SET DESCRIPTOR HEAPS (SAMPLERS HEAP AND SRV HEAP)
+    ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->GetHeap(), samplers->GetHeap()};
+    commandList->SetDescriptorHeaps(2, descriptorHeaps);
 
-        // 4.1.- VIEW MATRIX
+    // 5.- BIND SRV TABLE
+    commandList->SetGraphicsRootDescriptorTable(1, texGPUHandler);
+
+    // 6.- BIND SAMPLERS TABLE
+    commandList->SetGraphicsRootDescriptorTable(2, samplerGPUHandler);
+
+    // 7.- ASSIGN THE MVP AS ROOT CONSTANTS
+
+        // 7.1.- VIEW MATRIX
         const Matrix viewMatrix = camera.GetViewMatrix();
 
-        // 4.2.- PROJECTION MATRIX
+        // 7.2.- PROJECTION MATRIX
         const Matrix projectionMatrix = Matrix::CreatePerspectiveFieldOfView(
         XMConvertToRadians(camera.GetFOV()), winWidth / winHeight,
         camera.GetNearPlane(), camera.GetFarPlane());
 
-        // 4.3.- TRANSPOSE to ensure column-major memory compatibility with HSLS
+        // 7.3.- TRANSPOSE to ensure column-major memory compatibility with HSLS
         const Matrix mvp = (modelMatrix * viewMatrix * projectionMatrix).Transpose();
         commandList->SetGraphicsRoot32BitConstants(0, mvpConstantCount, &mvp, 0);
 
-    // 5.- SET VERTEX BUFFER
+    // 8.- SET VERTEX BUFFER
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
 
-    // 6.- VIEWPORT & SCISSOR
+    // 9.- VIEWPORT & SCISSOR
 
-        // 5.1 - Set Viewport
+        // 9.1.- Set Viewport
         viewport = { 0.0, 0.0, winWidth, winHeight , 0.0, 1.0 };
         commandList->RSSetViewports(1, &viewport);
 
-        // 5.2.- Set Scissor
+        // 9.2.- Set Scissor
         scissor = { 0, 0, long(winWidth), long(winHeight) };
         commandList->RSSetScissorRects(1, &scissor);
 
-    // 7.- PRIMITIVE TOPOLOGY
+    // 10.- PRIMITIVE TOPOLOGY
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // 8.- DRAW CALL
-    commandList->DrawInstanced(3, 1, 0, 0);
+    // 11.- DRAW CALL
+    commandList->DrawInstanced(6, 1, 0, 0);
 
-    // 9.- DEBUG DRAW CALLS
+    // 12.- DEBUG DRAW CALLS
     dd::xzSquareGrid(-10.f, 10.f, 0.f, 1.f, dd::colors::LightGray);
     dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.f);
 
     debugDraw->record(commandList, static_cast<uint32_t>(winWidth), static_cast<uint32_t>(winHeight), viewMatrix, projectionMatrix);
+}
+
+void ModuleExc4::update(float dt)
+{
+    // Use the real frame time so the scene camera can move while the game is paused.
+    camera.update(app->getRealDeltaTime());
 }
 
 bool ModuleExc4::createRootSignature()
@@ -168,8 +191,8 @@ bool ModuleExc4::createPSO()
     psoDesc.PS = { dataPS.data(), dataPS.size() };
 
     // Create the input layout descriptor
-    D3D12_INPUT_ELEMENT_DESC layout[] = { {"MY_POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-                                          {"COLOR", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0} };
+    D3D12_INPUT_ELEMENT_DESC layout[] = { {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+                                          {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT , 0, D3D12_APPEND_ALIGNED_ELEMENT , D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA , 0} };
 
     // Assing it to the PSO
     psoDesc.InputLayout = { layout, sizeof(layout) / sizeof(D3D12_INPUT_ELEMENT_DESC) };

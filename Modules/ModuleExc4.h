@@ -7,6 +7,7 @@
 class D3D12Module;
 class ModuleResources;
 class ModuleShaderDescriptors;
+class ModuleSampler;
 class DebugDrawPass;
 
 class ModuleExc4 : public Module
@@ -14,10 +15,11 @@ class ModuleExc4 : public Module
 
 public:
 
-    ModuleExc4(const D3D12Module* d3d12, const ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors);
+    ModuleExc4(const D3D12Module* d3d12, const ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors, ModuleSampler* samplers);
 
     bool init() override;
     void render() override;
+    void update(float dt) override;
 
 private:
 
@@ -48,6 +50,7 @@ private:
     const D3D12Module* d3d12;
     const ModuleResources* resources;
     ModuleShaderDescriptors* shaderDescriptors;
+    ModuleSampler* samplers;
     ID3D12Device5* device = nullptr;
     ID3D12GraphicsCommandList* commandList = nullptr;
 
@@ -60,8 +63,9 @@ private:
 
     // Texture
     ComPtr<ID3D12Resource> quadTexture;
-    D3D12_CPU_DESCRIPTOR_HANDLE texCPUDescriptor{};
-    D3D12_GPU_DESCRIPTOR_HANDLE texGPUDescriptor{};
+    D3D12_CPU_DESCRIPTOR_HANDLE texCPUHandle{};
+    D3D12_GPU_DESCRIPTOR_HANDLE texGPUHandler{};
+    D3D12_GPU_DESCRIPTOR_HANDLE samplerGPUHandler{};
 
     D3D12_VIEWPORT viewport{};
     D3D12_RECT scissor{};
