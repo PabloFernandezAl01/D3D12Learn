@@ -118,31 +118,29 @@ void ModuleExc4::render()
     debugDraw->record(commandList, static_cast<uint32_t>(winWidth), static_cast<uint32_t>(winHeight), viewMatrix, projectionMatrix);
 }
 
-void ModuleExc4::update(float dt)
-{
-    // Use the real frame time so the scene camera can move while the game is paused.
-    camera.update(app->getRealDeltaTime());
-
-    constexpr float loopDuration = 6.f;
-    animationAngle = std::fmod(animationAngle + XM_2PI * (dt / loopDuration), XM_2PI);
-
-    const float wave = std::sin(animationAngle);
-    const Matrix spin = Matrix::CreateRotationZ(animationAngle);
-    const Matrix tilt = Matrix::CreateRotationX(XMConvertToRadians(20.f) * wave);
-    const Matrix translation = Matrix::CreateTranslation(1.5f * wave, 0.5f * std::sin(2.f * animationAngle), 0.f);
-
-    modelMatrix = spin * tilt * translation;
-}
-
 bool ModuleExc4::createRootSignature()
 {
-    // 1.- Root parameter
-    CD3DX12_ROOT_PARAMETER rootParameter{};
-    rootParameter.InitAsConstants(mvpConstantCount, 0);
+    // 1.- Root parameters
+    CD3DX12_ROOT_PARAMETER rootParameters[3]{};
+
+        // 1.1.- MVP MATRIX as Root Constants
+        rootParameters[0].InitAsConstants(mvpConstantCount, 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+
+        // 1.2.- SRV range
+        CD3DX12_DESCRIPTOR_RANGE srvRange{};
+        srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0); // 1 SRV at t0, space 0
+
+        // 1.3.- Samplers range
+        CD3DX12_DESCRIPTOR_RANGE samplersRange{};
+        samplersRange.Init( D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER , 1, 0); // 1 Sampler at s0, space 0
+
+        // 1.4.- Create the tables
+        rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
+        rootParameters[2].InitAsDescriptorTable(1, &samplersRange, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 2.- Root Signature
     CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
-    rootSignatureDesc.Init(1, &rootParameter, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+    rootSignatureDesc.Init(3, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
     ComPtr<ID3DBlob> blob;
     if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))

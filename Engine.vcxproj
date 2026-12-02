@@ -200,6 +200,7 @@
     <ClInclude Include="Modules\ModuleInput.h" />
     <ClInclude Include="Modules\ModuleResources.h" />
     <ClInclude Include="Modules\ModuleShaderDescriptors.h" />
+    <ClInclude Include="Modules\ModuleSampler.h" />
     <ClInclude Include="Input\Mouse.h" />
     <ClInclude Include="Utils\PlatformHelpers.h" />
     <ClInclude Include="Utils\ReadData.h" />
@@ -309,6 +310,7 @@
     <ClCompile Include="Modules\ModuleInput.cpp" />
     <ClCompile Include="Modules\ModuleResources.cpp" />
     <ClCompile Include="Modules\ModuleShaderDescriptors.cpp" />
+    <ClCompile Include="Modules\ModuleSampler.cpp" />
     <ClCompile Include="Input\Mouse.cpp" />
     <ClCompile Include="Math\SimpleMath.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>

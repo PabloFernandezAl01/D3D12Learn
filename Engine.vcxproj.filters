@@ -64,6 +64,9 @@
     <ClCompile Include="Modules\ModuleShaderDescriptors.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
+    <ClCompile Include="Modules\ModuleSampler.cpp">
+      <Filter>Modules</Filter>
+    </ClCompile>
     <ClCompile Include="Input\Keyboard.cpp">
       <Filter>Input</Filter>
     </ClCompile>
@@ -163,6 +166,9 @@
       <Filter>Modules</Filter>
     </ClInclude>
     <ClInclude Include="Modules\ModuleShaderDescriptors.h">
+      <Filter>Modules</Filter>
+    </ClInclude>
+    <ClInclude Include="Modules\ModuleSampler.h">
       <Filter>Modules</Filter>
     </ClInclude>
     <ClInclude Include="Input\Keyboard.h">

@@ -8,6 +8,7 @@
 #include "Modules/D3D12Module.h"
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleShaderDescriptors.h"
+#include "Modules/ModuleSampler.h"
 #include "Modules/ModuleEditor.h"
 #include "Utils/Logger.h"
 #include "Utils/PlatformHelpers.h"
@@ -23,9 +24,10 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     modules.push_back(new ModuleInput((HWND)hWnd));
 
-    d3d12 = new D3D12Module((HWND)hWnd, 1280, 720);
+    d3d12 = new D3D12Module((HWND)hWnd, 1920, 1080);
     resources = new ModuleResources(d3d12);
     shaderDescriptors = new ModuleShaderDescriptors(d3d12);
+    samplers = new ModuleSampler(d3d12);
     editor = new ModuleEditor(d3d12, (HWND)hWnd);
 
     // Renderer
@@ -34,6 +36,7 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     // Resources
     modules.push_back(resources);
     modules.push_back(shaderDescriptors);
+    modules.push_back(samplers);
 
     //// Exercise 1
     //modules.push_back(new ModuleExc1(d3d12));

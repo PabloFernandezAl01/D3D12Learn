@@ -59,21 +59,3 @@ UINT ModuleShaderDescriptors::AllocateDescriptor()
 
     return heapIndex++;
 }
-
-D3D12_CPU_DESCRIPTOR_HANDLE ModuleShaderDescriptors::GetCPUHandle(UINT slot) const
-{
-    D3D12_CPU_DESCRIPTOR_HANDLE svhCPUHandle(mShaderVisibleHeap->GetCPUDescriptorHandleForHeapStart());
-
-    svhCPUHandle.ptr += static_cast<unsigned long long>(slot) * handleIncrementSize;
-
-    return svhCPUHandle;
-}
-
-D3D12_GPU_DESCRIPTOR_HANDLE ModuleShaderDescriptors::GetGPUHandle(UINT slot) const
-{
-    D3D12_GPU_DESCRIPTOR_HANDLE svhGPUHandle(mShaderVisibleHeap->GetGPUDescriptorHandleForHeapStart());
-
-    svhGPUHandle.ptr += static_cast<unsigned long long>(slot) * handleIncrementSize;
-
-    return svhGPUHandle;
-}

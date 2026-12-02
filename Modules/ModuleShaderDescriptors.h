@@ -17,8 +17,15 @@ public:
     UINT CreateSRV(ID3D12Resource* texture);
     UINT AllocateDescriptor();
 
-    D3D12_CPU_DESCRIPTOR_HANDLE GetCPUHandle(UINT slot) const;
-    D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(UINT slot) const;
+    D3D12_CPU_DESCRIPTOR_HANDLE GetCPUHandle(UINT slot) const
+    {
+        return CD3DX12_CPU_DESCRIPTOR_HANDLE(mShaderVisibleHeap->GetCPUDescriptorHandleForHeapStart(), static_cast<INT>(slot), handleIncrementSize);
+    }
+
+    D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(UINT slot) const
+    {
+        return CD3DX12_GPU_DESCRIPTOR_HANDLE(mShaderVisibleHeap->GetGPUDescriptorHandleForHeapStart(), static_cast<INT>(slot), handleIncrementSize);
+    }
 
 private:
 

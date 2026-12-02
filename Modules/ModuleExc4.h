@@ -18,7 +18,6 @@ public:
 
     bool init() override;
     void render() override;
-    void update(float dt) override;
 
 private:
 

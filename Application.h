@@ -15,6 +15,7 @@ class Module;
 class D3D12Module;
 class ModuleResources;
 class ModuleShaderDescriptors;
+class ModuleSampler;
 class ModuleEditor;
 class Logger;
 
@@ -82,6 +83,7 @@ private:
     D3D12Module* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
     ModuleShaderDescriptors* shaderDescriptors = nullptr;
+    ModuleSampler* samplers = nullptr;
     ModuleEditor* editor = nullptr;
 
     // Logger
