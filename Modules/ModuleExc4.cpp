@@ -4,6 +4,7 @@
 #include "D3D12Module.h"
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
+#include "Modules/ModuleShaderDescriptors.h"
 #include "Utils/DebugDrawPass.h"
 
 #include <cmath>
@@ -13,11 +14,12 @@ namespace
     constexpr UINT mvpConstantCount = sizeof(Matrix) / sizeof(UINT32);
 }
 
-ModuleExc4::ModuleExc4(const D3D12Module* d3d12, const ModuleResources* resources) : d3d12(d3d12), resources(resources) {}
+ModuleExc4::ModuleExc4(const D3D12Module* d3d12, const ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors) : 
+                                                    d3d12(d3d12), resources(resources), shaderDescriptors(shaderDescriptors) {}
 
 bool ModuleExc4::init()
 {
-    if (!d3d12 || !resources)
+    if (!d3d12 || !resources || !shaderDescriptors)
         return false;
 
     device = d3d12->getDevice();
@@ -44,10 +46,18 @@ bool ModuleExc4::init()
     vertexBufferView.StrideInBytes = sizeof(Vertex);
     vertexBufferView.SizeInBytes = sizeof(vertices);
 
-    // 5.- Init camera
+    // 5.- Create the texture resource in the DEFAULT heap
+    quadTexture = resources->CreateTextureFromFile(L"dog.dds");
+
+    // 6.- Create the view descriptor using ModuleShaderDescriptors
+    UINT textureHeapSlot = shaderDescriptors->CreateSRV(quadTexture.Get());
+    texCPUDescriptor = shaderDescriptors->GetCPUHandle(textureHeapSlot);
+    texGPUDescriptor = shaderDescriptors->GetGPUHandle(textureHeapSlot);
+
+    // 7.- Init camera
     camera.LookAt(Vector3(0.f, 3.f, 10.f), Vector3::Zero, Vector3::Up);
 
-    // 6.- Init Debug Draw
+    // 8.- Init Debug Draw
     debugDraw = std::make_unique<DebugDrawPass>(device, d3d12->getCommandQueue());
 
     return true;

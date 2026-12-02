@@ -1,7 +1,9 @@
 #include "Globals.h"
 #include "Camera.h"
+#include "Application.h"
 #include "Input/Keyboard.h"
 #include "Input/Mouse.h"
+#include "Logger.h"
 
 #include <algorithm>
 #include <cmath>
@@ -71,6 +73,8 @@ void Camera::update(float dt)
 
 void Camera::LookAt(const Vector3& eye, const Vector3& target, const Vector3& up)
 {
+	const bool viewChanged = this->eye != eye || this->target != target;
+
 	// 1.- Compute FORWARD
 	forward = (target - eye);
 	forward.Normalize();
@@ -88,6 +92,10 @@ void Camera::LookAt(const Vector3& eye, const Vector3& target, const Vector3& up
 
 	// 5.- Store the position
 	this->eye = eye;
+
+	if (app && viewChanged)
+		app->getLogger()->Log("Camera Eye (%.3f, %.3f, %.3f) | Target (%.3f, %.3f, %.3f)",
+			this->eye.x, this->eye.y, this->eye.z, this->target.x, this->target.y, this->target.z);
 }
 
 void Camera::SetPostion(const Vector3& eye)
