@@ -63,16 +63,12 @@ private:
 
     // Texture
     ComPtr<ID3D12Resource> quadTexture;
-    D3D12_CPU_DESCRIPTOR_HANDLE texCPUHandle{};
     D3D12_GPU_DESCRIPTOR_HANDLE texGPUHandler{};
     D3D12_GPU_DESCRIPTOR_HANDLE samplerGPUHandler{};
-
-    D3D12_VIEWPORT viewport{};
-    D3D12_RECT scissor{};
 
     Camera camera{};
     Matrix modelMatrix{};
 
-    // Triangle Animation
+    // Quad rotation
     float animationAngle = 0.f;
 };

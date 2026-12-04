@@ -4,9 +4,9 @@
 #include "Input/Keyboard.h"
 #include "Input/Mouse.h"
 #include "Logger.h"
+#include "Modules/D3D12Module.h"
 
 #include <algorithm>
-#include <cmath>
 
 Camera::Camera()
 {
@@ -24,75 +24,123 @@ Camera::Camera(const Vector3& eye, const Vector3& target, const Vector3& up)
 
 void Camera::update(float dt)
 {
+	/*
+	* -------------------------  EXPLANATION  -------------------------
+	* 
+	* MODE_ABSOLUTE: reports the cursor position within the window for editor interaction.
+	* MODE_RELATIVE: reports movement deltas for free look or panning.
+	*
+	* Capture the mouse on a fresh right or middle click outside ImGui's mouse capture.
+	* Return to absolute mode when both buttons are released.
+	*/
+
 	Mouse& mouse = Mouse::Get();
 	const Mouse::State mouseState = mouse.GetState();
-	const bool startedDrag = mouseState.rightButton && !rightMouseWasDown;
-	rightMouseWasDown = mouseState.rightButton;
 
-	if (!mouseState.rightButton)
+	const bool startedDrag = (mouseState.rightButton && !rightMouseWasDown) || (mouseState.middleButton && !middleMouseWasDown);
+	rightMouseWasDown = mouseState.rightButton;
+	middleMouseWasDown = mouseState.middleButton;
+
+	if (!mouseState.rightButton && !mouseState.middleButton)
 	{
 		mouse.SetMode(Mouse::MODE_ABSOLUTE);
-		return;
 	}
-
-	if (mouseState.positionMode == Mouse::MODE_ABSOLUTE)
+	else if (mouseState.positionMode == Mouse::MODE_ABSOLUTE)
 	{
 		if (startedDrag && !ImGui::GetIO().WantCaptureMouse)
 			mouse.SetMode(Mouse::MODE_RELATIVE);
-		return;
 	}
-
-	Vector3 lookDirection = forward;
-	if (mouseState.x != 0 || mouseState.y != 0)
+	else if (mouseState.middleButton)
 	{
-		constexpr float sensitivity = XMConvertToRadians(0.15f);
-		constexpr float maxPitch = XMConvertToRadians(89.f);
-		const float yaw = std::atan2(lookDirection.x, -lookDirection.z) + sensitivity * float(mouseState.x);
-		const float pitch = std::clamp(
-			std::asin(std::clamp(lookDirection.y, -1.f, 1.f)) - sensitivity * float(mouseState.y),
-			-maxPitch, maxPitch);
-		const float cosPitch = std::cos(pitch);
-		lookDirection = Vector3(std::sin(yaw) * cosPitch, std::sin(pitch), -std::cos(yaw) * cosPitch);
+		Pan(mouseState.x, mouseState.y);
 	}
+	else
+	{
+		// 1.- Calculates orientation based on mouse deltas
+		const Vector3 lookDirection = CalculateFreeLookDirection(mouseState.x, mouseState.y);
 
+		// 2.- Updates camera position based on WASD
+		const Vector3 newEye = CalculateFlyPosition(lookDirection, dt);
+
+		// 3.- Sets camera orientation from new position and target
+		LookAt(newEye, newEye + lookDirection, Vector3::Up);
+	}
+}
+
+Vector3 Camera::CalculateFreeLookDirection(int mouseDeltaX, int mouseDeltaY) const
+{
+	if (mouseDeltaX == 0 && mouseDeltaY == 0)
+		return forward;
+
+	// IMPORTANT: Does not consider Gimbal lock problems
+
+	// 1.- Calculate the new forward vector from mouseDeltaX
+	const float yawDelta = XMConvertToRadians(mouseSensitivityX) * float(mouseDeltaX);
+	const Quaternion yawRotation = Quaternion::CreateFromAxisAngle(Vector3::Up, -yawDelta);
+	const Vector3 yawedForward = Vector3::Transform(forward, yawRotation);
+
+	// 2.- Calculate the new pitch axis
+	const Vector3 pitchAxis = yawedForward.Cross(Vector3::Up);
+
+	// 3.- Calculate the pithc rotation on the new pitch axis
+	const float pitchDelta = -XMConvertToRadians(mouseSensitivityY) * float(mouseDeltaY);
+	const Quaternion pitchRotation = Quaternion::CreateFromAxisAngle(pitchAxis, pitchDelta);
+
+	// 4.- Apply the pitch rotation in the new forward
+	return Vector3::Transform(yawedForward, pitchRotation);
+}
+
+Vector3 Camera::CalculateFlyPosition(const Vector3& lookDirection, float dt) const
+{
+	// 1.- Strafe horizontally using the same look direction calculated for this frame.
 	Vector3 cameraRight = lookDirection.Cross(Vector3::Up);
 	cameraRight.Normalize();
 
 	const Keyboard::State keys = Keyboard::Get().GetState();
-	Vector3 movement = lookDirection * (float(keys.W) - float(keys.S))
-		+ cameraRight * (float(keys.D) - float(keys.A))
-		+ Vector3::Up * (float(keys.E) - float(keys.Q));
+	Vector3 movement = 
+		lookDirection * (float(keys.W) - float(keys.S)) // ---> Forward/Backwards
+		+ cameraRight * (float(keys.D) - float(keys.A)) + // ---> Right/Left
+		Vector3::Up * (float(keys.E) - float(keys.Q)); // ---> Up/Down
 
+	// 2.- Keep diagonal movement within the selected speed.
 	if (movement.LengthSquared() > 1.f)
 		movement.Normalize();
 
-	const float speed = (keys.LeftShift || keys.RightShift) ? 12.f : 4.f;
-	const Vector3 newEye = eye + movement * speed * std::min(dt, 0.05f);
-	LookAt(newEye, newEye + lookDirection, Vector3::Up);
+	// 3.- Calculate speed depending of shift pressed
+	const float speed = (keys.LeftShift || keys.RightShift) ? shiftMoveSpeed : moveSpeed;
+
+	// 4.- Make it deltaTime dependant
+	return eye + movement * speed * std::min(dt, 0.05f);
+}
+
+void Camera::Pan(int mouseDeltaX, int mouseDeltaY)
+{
+	if (mouseDeltaX == 0 && mouseDeltaY == 0)
+		return;
+
+	// Drag the scene with the cursor by translating the camera and its target together.
+	const Vector3 displacement = (up * float(mouseDeltaY) - right * float(mouseDeltaX)) * panUnitsPerMouseUnit;
+	LookAt(eye + displacement, target + displacement, up);
 }
 
 void Camera::LookAt(const Vector3& eye, const Vector3& target, const Vector3& up)
 {
 	const bool viewChanged = this->eye != eye || this->target != target;
 
-	// 1.- Compute FORWARD
+	// Build the camera basis using the supplied up direction as a reference.
 	forward = (target - eye);
 	forward.Normalize();
 
-	// 2.- Compute RIGHT
 	right = forward.Cross(up);
 	right.Normalize();
 
-	// 3.- Compute UP
 	this->up = right.Cross(forward);
 	this->up.Normalize();
 
-	// 4.- Store the target
 	this->target = target;
-
-	// 5.- Store the position
 	this->eye = eye;
 
+	// Logs the camera position and its target position to the output console
 	if (app && viewChanged)
 		app->getLogger()->Log("Camera Eye (%.3f, %.3f, %.3f) | Target (%.3f, %.3f, %.3f)",
 			this->eye.x, this->eye.y, this->eye.z, this->target.x, this->target.y, this->target.z);
@@ -105,5 +153,15 @@ void Camera::SetPostion(const Vector3& eye)
 
 Matrix Camera::GetViewMatrix() const
 {
-	return Matrix::CreateLookAt(eye, target, up) ;
+	return Matrix::CreateLookAt(eye, target, up);
+}
+
+Matrix Camera::GetProjectionMatrix() const
+{
+	const D3D12Module* d3d12 = app->getD3D12();
+
+	const float bufferWidth = static_cast<float>(d3d12->GetBuffersWidth());
+	const float bufferHeight = static_cast<float>(d3d12->GetBuffersHeight());
+
+	return Matrix::CreatePerspectiveFieldOfView(XMConvertToRadians(fov), bufferWidth / bufferHeight, nearPlane, farPlane);
 }

@@ -83,7 +83,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         }
 
         if (running)
+        {
+            // ESC to exit: Quality of life
+            running = !Keyboard::Get().GetState().Escape;
             app->update();
+        }
     }
 
     delete app;

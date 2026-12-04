@@ -55,7 +55,6 @@ bool ModuleExc4::init()
     if (textureHeapSlot == UINT_MAX)
         return false;
 
-    texCPUHandle = shaderDescriptors->GetCPUHandle(textureHeapSlot);
     texGPUHandler = shaderDescriptors->GetGPUHandle(textureHeapSlot);
 
     // 7.- Get the samplers GPU handle
@@ -101,11 +100,9 @@ void ModuleExc4::render()
         const Matrix viewMatrix = camera.GetViewMatrix();
 
         // 7.2.- PROJECTION MATRIX
-        const Matrix projectionMatrix = Matrix::CreatePerspectiveFieldOfView(
-        XMConvertToRadians(camera.GetFOV()), winWidth / winHeight,
-        camera.GetNearPlane(), camera.GetFarPlane());
+        const Matrix projectionMatrix = camera.GetProjectionMatrix();
 
-        // 7.3.- TRANSPOSE to ensure column-major memory compatibility with HSLS
+        // 7.3.- TRANSPOSE to ensure column-major memory compatibility with HLSL
         const Matrix mvp = (modelMatrix * viewMatrix * projectionMatrix).Transpose();
         commandList->SetGraphicsRoot32BitConstants(0, mvpConstantCount, &mvp, 0);
 
@@ -115,11 +112,11 @@ void ModuleExc4::render()
     // 9.- VIEWPORT & SCISSOR
 
         // 9.1.- Set Viewport
-        viewport = { 0.0, 0.0, winWidth, winHeight , 0.0, 1.0 };
+        const D3D12_VIEWPORT viewport = { 0.0f, 0.0f, winWidth, winHeight, 0.0f, 1.0f };
         commandList->RSSetViewports(1, &viewport);
 
         // 9.2.- Set Scissor
-        scissor = { 0, 0, long(winWidth), long(winHeight) };
+        const D3D12_RECT scissor = { 0, 0, static_cast<LONG>(winWidth), static_cast<LONG>(winHeight) };
         commandList->RSSetScissorRects(1, &scissor);
 
     // 10.- PRIMITIVE TOPOLOGY
@@ -137,8 +134,13 @@ void ModuleExc4::render()
 
 void ModuleExc4::update(float dt)
 {
-    // Use the real frame time so the scene camera can move while the game is paused.
+    // Keep camera speed independent of the game time scale.
     camera.update(app->getRealDeltaTime());
+
+    // Simple rotation animation to showcase the GameTimer features
+    constexpr float rotationDuration = 6.f;
+    animationAngle = std::fmod(animationAngle + XM_2PI * (dt / rotationDuration), XM_2PI);
+    modelMatrix = Matrix::CreateRotationZ(animationAngle);
 }
 
 bool ModuleExc4::createRootSignature()
