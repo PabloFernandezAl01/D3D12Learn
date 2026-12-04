@@ -12,6 +12,7 @@
 #include "Utils/EngineTimer.h"
 
 class Module;
+class ModuleInput;
 class D3D12Module;
 class ModuleResources;
 class ModuleShaderDescriptors;
@@ -43,6 +44,7 @@ public:
 	bool cleanUp();
 
     D3D12Module* getD3D12() { return d3d12; }
+    ModuleInput* getInput() { return input; }
     Logger* getLogger() { return logger.get(); }
 
     const std::string& getEngineName() const { return engineName; }
@@ -80,6 +82,7 @@ private:
     FrameStatistics frameStatistics;
 
     // Modules
+    ModuleInput* input = nullptr;
     D3D12Module* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
     ModuleShaderDescriptors* shaderDescriptors = nullptr;

@@ -1,9 +1,6 @@
 #include "Globals.h"
-#include "Application.h"
 #include "ModuleInput.h"
 
-#include "Input/Keyboard.h"
-#include "Input/Mouse.h"
 #include "Input/GamePad.h"
 
 ModuleInput::ModuleInput(HWND hWnd)
@@ -15,4 +12,12 @@ ModuleInput::ModuleInput(HWND hWnd)
     mouse->SetWindow(hWnd);
 }
 
+void ModuleInput::update(float)
+{
+    keyboardTracker.Update(keyboard->GetState());
+
+    const Mouse::State mouseState = mouse->GetState();
+    scrollWheelDelta = mouseState.scrollWheelValue - mouseTracker.GetLastState().scrollWheelValue;
+    mouseTracker.Update(mouseState);
+}
 

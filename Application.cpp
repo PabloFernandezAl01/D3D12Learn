@@ -22,7 +22,8 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
     logger = std::make_unique<Logger>();
 
-    modules.push_back(new ModuleInput((HWND)hWnd));
+    input = new ModuleInput((HWND)hWnd);
+    modules.push_back(input);
 
     d3d12 = new D3D12Module((HWND)hWnd, 1920, 1080);
     resources = new ModuleResources(d3d12);

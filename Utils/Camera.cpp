@@ -1,12 +1,9 @@
 #include "Globals.h"
 #include "Camera.h"
 #include "Application.h"
-#include "Input/Keyboard.h"
-#include "Input/Mouse.h"
 #include "Logger.h"
 #include "Modules/D3D12Module.h"
-
-#include <algorithm>
+#include "Modules/ModuleInput.h"
 
 Camera::Camera()
 {
@@ -28,56 +25,76 @@ void Camera::update(float dt)
 	* -------------------------  EXPLANATION  -------------------------
 	* 
 	* MODE_ABSOLUTE: reports the cursor position within the window for editor interaction.
-	* MODE_RELATIVE: reports movement deltas for free look or panning.
+	* MODE_RELATIVE: reports movement deltas for free look, panning, or orbiting.
 	*
-	* Capture the mouse on a fresh right or middle click outside ImGui's mouse capture.
-	* Return to absolute mode when both buttons are released.
+	* Capture the mouse when a camera gesture starts outside ImGui's mouse capture.
+	* Return to absolute mode when no camera gesture is held.
 	*/
 
-	Mouse& mouse = Mouse::Get();
-	const Mouse::State mouseState = mouse.GetState();
+	ModuleInput& input = *app->getInput();
+	const Mouse::ButtonStateTracker& mouseButtons = input.GetMouseTracker();
+	const Mouse::State mouseState = mouseButtons.GetLastState();
+	const bool mouseCapturedByUI = ImGui::GetIO().WantCaptureMouse;
 
-	const bool startedDrag = (mouseState.rightButton && !rightMouseWasDown) || (mouseState.middleButton && !middleMouseWasDown);
-	rightMouseWasDown = mouseState.rightButton;
-	middleMouseWasDown = mouseState.middleButton;
+	const int wheelDelta = input.GetScrollWheelDelta();
+	if (wheelDelta != 0 && !mouseCapturedByUI)
+		Zoom(wheelDelta);
 
-	if (!mouseState.rightButton && !mouseState.middleButton)
+	const Keyboard::KeyboardStateTracker& keyboard = input.GetKeyboardTracker();
+	const Keyboard::State keys = keyboard.GetLastState();
+	if (keyboard.IsKeyPressed(Keyboard::Keys::F) && !ImGui::GetIO().WantCaptureKeyboard)
+		Focus(Vector3::Zero);
+
+	const bool orbitDown = mouseState.leftButton && (keys.LeftAlt || keys.RightAlt);
+
+	const bool startedDrag = 
+		mouseButtons.rightButton == Mouse::ButtonStateTracker::PRESSED
+		|| mouseButtons.middleButton == Mouse::ButtonStateTracker::PRESSED
+		|| (orbitDown && !orbitWasDown);
+
+	orbitWasDown = orbitDown;
+
+	if (!mouseState.rightButton && !mouseState.middleButton && !orbitDown)
 	{
-		mouse.SetMode(Mouse::MODE_ABSOLUTE);
+		input.SetMouseMode(Mouse::MODE_ABSOLUTE);
 	}
 	else if (mouseState.positionMode == Mouse::MODE_ABSOLUTE)
 	{
-		if (startedDrag && !ImGui::GetIO().WantCaptureMouse)
-			mouse.SetMode(Mouse::MODE_RELATIVE);
+		if (startedDrag && !mouseCapturedByUI)
+			input.SetMouseMode(Mouse::MODE_RELATIVE);
 	}
 	else if (mouseState.middleButton)
 	{
 		Pan(mouseState.x, mouseState.y);
 	}
+	else if (orbitDown)
+	{
+		Orbit(mouseState.x, mouseState.y);
+	}
 	else
 	{
 		// 1.- Calculates orientation based on mouse deltas
-		const Vector3 lookDirection = CalculateFreeLookDirection(mouseState.x, mouseState.y);
+		const Vector3 lookDirection = CalculateFreeLookDirection(forward, mouseState.x, mouseState.y);
 
 		// 2.- Updates camera position based on WASD
-		const Vector3 newEye = CalculateFlyPosition(lookDirection, dt);
+		const Vector3 newEye = CalculateFlyPosition(lookDirection, keys, dt);
 
 		// 3.- Sets camera orientation from new position and target
 		LookAt(newEye, newEye + lookDirection, Vector3::Up);
 	}
 }
 
-Vector3 Camera::CalculateFreeLookDirection(int mouseDeltaX, int mouseDeltaY) const
+Vector3 Camera::CalculateFreeLookDirection(const Vector3& direction, int mouseDeltaX, int mouseDeltaY) const
 {
 	if (mouseDeltaX == 0 && mouseDeltaY == 0)
-		return forward;
+		return direction;
 
 	// IMPORTANT: Does not consider Gimbal lock problems
 
 	// 1.- Calculate the new forward vector from mouseDeltaX
 	const float yawDelta = XMConvertToRadians(mouseSensitivityX) * float(mouseDeltaX);
 	const Quaternion yawRotation = Quaternion::CreateFromAxisAngle(Vector3::Up, -yawDelta);
-	const Vector3 yawedForward = Vector3::Transform(forward, yawRotation);
+	const Vector3 yawedForward = Vector3::Transform(direction, yawRotation);
 
 	// 2.- Calculate the new pitch axis
 	const Vector3 pitchAxis = yawedForward.Cross(Vector3::Up);
@@ -90,13 +107,12 @@ Vector3 Camera::CalculateFreeLookDirection(int mouseDeltaX, int mouseDeltaY) con
 	return Vector3::Transform(yawedForward, pitchRotation);
 }
 
-Vector3 Camera::CalculateFlyPosition(const Vector3& lookDirection, float dt) const
+Vector3 Camera::CalculateFlyPosition(const Vector3& lookDirection, const Keyboard::State& keys, float dt) const
 {
 	// 1.- Strafe horizontally using the same look direction calculated for this frame.
 	Vector3 cameraRight = lookDirection.Cross(Vector3::Up);
 	cameraRight.Normalize();
 
-	const Keyboard::State keys = Keyboard::Get().GetState();
 	Vector3 movement = 
 		lookDirection * (float(keys.W) - float(keys.S)) // ---> Forward/Backwards
 		+ cameraRight * (float(keys.D) - float(keys.A)) + // ---> Right/Left
@@ -121,6 +137,35 @@ void Camera::Pan(int mouseDeltaX, int mouseDeltaY)
 	// Drag the scene with the cursor by translating the camera and its target together.
 	const Vector3 displacement = (up * float(mouseDeltaY) - right * float(mouseDeltaX)) * panUnitsPerMouseUnit;
 	LookAt(eye + displacement, target + displacement, up);
+}
+
+void Camera::Orbit(int mouseDeltaX, int mouseDeltaY)
+{
+	if (mouseDeltaX == 0 && mouseDeltaY == 0)
+		return;
+
+	// Calculate the distance to the texture (centered at the world origin).
+	const Vector3& pivot = Vector3::Zero;
+	const Vector3 toPivot = pivot - eye;
+	const float distance = toPivot.Length();
+	if (distance == 0.f)
+		return;
+
+	const Vector3 lookDirection = CalculateFreeLookDirection(toPivot / distance, mouseDeltaX, mouseDeltaY);
+	LookAt(pivot - lookDirection * distance, pivot, Vector3::Up);
+}
+
+void Camera::Zoom(int wheelDelta)
+{
+	const float notches = static_cast<float>(wheelDelta) / WHEEL_DELTA;
+	const Vector3 displacement = forward * (notches * zoomUnitsPerNotch);
+	LookAt(eye + displacement, target + displacement, up);
+}
+
+void Camera::Focus(const Vector3& position)
+{
+	const float distance = std::max(focusDistance, nearPlane);
+	LookAt(position - forward * distance, position, up);
 }
 
 void Camera::LookAt(const Vector3& eye, const Vector3& target, const Vector3& up)

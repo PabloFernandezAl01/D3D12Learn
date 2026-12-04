@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Input/Keyboard.h"
 #include "Math/SimpleMath.h"
 
 using namespace SimpleMath;
@@ -49,11 +50,22 @@ public:
 	void SetPanUnitsPerMouseUnit(float worldUnitsPerMouseUnit) { panUnitsPerMouseUnit = worldUnitsPerMouseUnit; }
 	// ---------------------------------------------------------------- //
 
+	// -------------------  ZOOM VELOCITY  -------------------------- //
+	float GetZoomUnitsPerNotch() const { return zoomUnitsPerNotch; }
+	void SetZoomUnitsPerNotch(float worldUnitsPerNotch) { zoomUnitsPerNotch = worldUnitsPerNotch; }
+	// ---------------------------------------------------------------- //
+
+	float GetFocusDistance() const { return focusDistance; }
+	void SetFocusDistance(float worldUnits) { focusDistance = worldUnits; }
+
 private:
 
-	Vector3 CalculateFreeLookDirection(int mouseDeltaX, int mouseDeltaY) const;
-	Vector3 CalculateFlyPosition(const Vector3& lookDirection, float dt) const;
+	Vector3 CalculateFreeLookDirection(const Vector3& direction, int mouseDeltaX, int mouseDeltaY) const;
+	Vector3 CalculateFlyPosition(const Vector3& lookDirection, const DirectX::Keyboard::State& keys, float dt) const;
 	void Pan(int mouseDeltaX, int mouseDeltaY);
+	void Orbit(int mouseDeltaX, int mouseDeltaY);
+	void Zoom(int wheelDelta);
+	void Focus(const Vector3& position);
 
 	// Position
 	Vector3 eye;
@@ -73,8 +85,10 @@ private:
 	float moveSpeed = 4.f;
 	float shiftMoveSpeed = 12.f;
 	float panUnitsPerMouseUnit = 0.002f;
+	float zoomUnitsPerNotch = 0.5f;
+	float focusDistance = 5.f;
 
-	bool rightMouseWasDown = false;
-	bool middleMouseWasDown = false;
+	// Orbit starts when either part of the Alt + left-click chord is pressed last.
+	bool orbitWasDown = false;
 
 };
