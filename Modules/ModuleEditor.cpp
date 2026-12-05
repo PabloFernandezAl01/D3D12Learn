@@ -2,6 +2,7 @@
 #include "ModuleEditor.h"
 #include "ImGUI/ImGuiPass.h"
 #include "Modules/D3D12Module.h"
+#include "ModuleExc4.h"
 #include "Application.h"
 #include "Utils/Logger.h"
 
@@ -9,7 +10,10 @@
 #include <cstdio>
 #include <utility>
 
-ModuleEditor::ModuleEditor(D3D12Module* d3d12, HWND hWnd) : d3d12(d3d12), hWnd(hWnd), logger(nullptr) {}
+ModuleEditor::ModuleEditor(D3D12Module* d3d12, HWND hWnd, ModuleExc4* assignment)
+    : hWnd(hWnd), d3d12(d3d12), moduleExc4(assignment), logger(nullptr)
+{
+}
 
 bool ModuleEditor::init()
 {
@@ -27,9 +31,8 @@ void ModuleEditor::preRender()
     // Menu
     drawMenu();
 
-    // DEMO Window
-    if (showDemo)
-        ImGui::ShowDemoWindow();
+    if (showAssignment)
+        drawAssignment();
 
     // Console
     if (showConsole)
@@ -64,8 +67,8 @@ void ModuleEditor::drawMenu()
     {
         if (ImGui::BeginMenu("Windows"))
         {
+            ImGui::MenuItem("Assignment", nullptr, &showAssignment);
             ImGui::MenuItem("Console", nullptr, &showConsole);
-            ImGui::MenuItem("Demo", nullptr, &showDemo);
             ImGui::MenuItem("FPS Graph", nullptr, &showFPSGraph);
             ImGui::MenuItem("Hardware", nullptr, &showHardwareInfo);
             ImGui::EndMenu();
@@ -73,6 +76,21 @@ void ModuleEditor::drawMenu()
 
         ImGui::EndMainMenuBar();
     }
+}
+
+void ModuleEditor::drawAssignment()
+{
+    if (ImGui::Begin("Assignment", &showAssignment))
+    {
+        bool showGrid = moduleExc4->IsGridVisible();
+        if (ImGui::Checkbox("Show Grid", &showGrid))
+            moduleExc4->SetGridVisible(showGrid);
+
+        bool showWorldAxes = moduleExc4->AreWorldAxesVisible();
+        if (ImGui::Checkbox("Show World Axes", &showWorldAxes))
+            moduleExc4->SetWorldAxesVisible(showWorldAxes);
+    }
+    ImGui::End();
 }
 
 void ModuleEditor::drawFPSGraph()

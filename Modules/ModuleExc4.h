@@ -21,6 +21,11 @@ public:
     void render() override;
     void update(float dt) override;
 
+    bool IsGridVisible() const { return showGrid; }
+    void SetGridVisible(bool visible) { showGrid = visible; }
+    bool AreWorldAxesVisible() const { return showWorldAxes; }
+    void SetWorldAxesVisible(bool visible) { showWorldAxes = visible; }
+
 private:
 
 
@@ -45,6 +50,8 @@ private:
 
     // Debug Draw
     std::unique_ptr<DebugDrawPass> debugDraw;
+    bool showGrid = true;
+    bool showWorldAxes = true;
 
     // Members from D3D12Module
     const D3D12Module* d3d12;

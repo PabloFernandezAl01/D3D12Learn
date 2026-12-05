@@ -29,7 +29,6 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     resources = new ModuleResources(d3d12);
     shaderDescriptors = new ModuleShaderDescriptors(d3d12);
     samplers = new ModuleSampler(d3d12);
-    editor = new ModuleEditor(d3d12, (HWND)hWnd);
 
     // Renderer
     modules.push_back(d3d12);
@@ -49,9 +48,11 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     //modules.push_back(new ModuleExc3(d3d12, resources));
 
     // Exercise 4
-    modules.push_back(new ModuleExc4(d3d12, resources, shaderDescriptors, samplers));
+    auto* moduleExc4 = new ModuleExc4(d3d12, resources, shaderDescriptors, samplers);
+    modules.push_back(moduleExc4);
 
     // Editor (After the exercises so the UI is in front)
+    editor = new ModuleEditor(d3d12, (HWND)hWnd, moduleExc4);
     modules.push_back(editor);
 }
 

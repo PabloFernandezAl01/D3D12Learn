@@ -83,7 +83,7 @@ private:
 	float mouseSensitivityX = 0.1f;
 	float mouseSensitivityY = 0.1f;
 	float moveSpeed = 4.f;
-	float shiftMoveSpeed = 12.f;
+	float shiftMoveSpeed = 8.f;
 	float panUnitsPerMouseUnit = 0.002f;
 	float zoomUnitsPerNotch = 0.5f;
 	float focusDistance = 5.f;

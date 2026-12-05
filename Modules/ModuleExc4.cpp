@@ -126,8 +126,11 @@ void ModuleExc4::render()
     commandList->DrawInstanced(6, 1, 0, 0);
 
     // 12.- DEBUG DRAW CALLS
-    dd::xzSquareGrid(-10.f, 10.f, 0.f, 1.f, dd::colors::LightGray);
-    dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.f);
+    if (showGrid)
+        dd::xzSquareGrid(-10.f, 10.f, 0.f, 1.f, dd::colors::LightGray);
+
+    if (showWorldAxes)
+        dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.f);
 
     debugDraw->record(commandList, static_cast<uint32_t>(winWidth), static_cast<uint32_t>(winHeight), viewMatrix, projectionMatrix);
 }

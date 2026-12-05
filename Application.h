@@ -71,7 +71,7 @@ private:
 
     std::vector<Module*> modules;
 
-    std::string engineName = "Engine";
+    std::string engineName = "Brave Engine";
     bool appPaused = false;
 
     // Runtime Configuration
