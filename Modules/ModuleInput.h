@@ -11,7 +11,7 @@ class ModuleInput : public Module
 public:
 
     ModuleInput(HWND hWnd);
-    void update(float dt) override;
+    void updateUnscaled(float dt) override;
 
     const Keyboard::KeyboardStateTracker& GetKeyboardTracker() const { return keyboardTracker; }
     const Mouse::ButtonStateTracker& GetMouseTracker() const { return mouseTracker; }

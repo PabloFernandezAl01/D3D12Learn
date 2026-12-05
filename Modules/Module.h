@@ -24,6 +24,11 @@ public:
 	{
 	}
 
+    // Runs every frame, including while the game clock is stopped.
+    virtual void updateUnscaled(float)
+    {
+    }
+
     virtual void preRender()
     {
     }

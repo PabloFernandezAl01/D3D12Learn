@@ -1,6 +1,5 @@
 #include "Globals.h"
 #include "ModuleExc3.h"
-#include "Application.h"
 #include "D3D12Module.h"
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
@@ -108,10 +107,13 @@ void ModuleExc3::render()
     debugDraw->record(commandList, static_cast<uint32_t>(winWidth), static_cast<uint32_t>(winHeight), viewMatrix, projectionMatrix);
 }
 
+void ModuleExc3::updateUnscaled(float dt)
+{
+    camera.update(dt);
+}
+
 void ModuleExc3::update(float dt)
 {
-    camera.update(app->getRealDeltaTime());
-
     constexpr float loopDuration = 6.f;
     animationAngle = std::fmod(animationAngle + XM_2PI * (dt / loopDuration), XM_2PI);
 

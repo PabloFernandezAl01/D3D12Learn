@@ -96,6 +96,10 @@ void Application::update()
 
     updateFrameStatistics(rdt);
 
+    const float frameDeltaTime = getRealDeltaTime();
+    for (Module* module : modules)
+        module->updateUnscaled(frameDeltaTime);
+
     if (gTimer.ShouldUpdate())
     {
         for (auto it = modules.begin(); it != modules.end(); ++it)

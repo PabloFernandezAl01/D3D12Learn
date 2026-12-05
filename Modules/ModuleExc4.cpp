@@ -1,6 +1,5 @@
 #include "Globals.h"
 #include "ModuleExc4.h"
-#include "Application.h"
 #include "D3D12Module.h"
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
@@ -131,11 +130,13 @@ void ModuleExc4::render()
     debugDraw->record(commandList, static_cast<uint32_t>(winWidth), static_cast<uint32_t>(winHeight), viewMatrix, projectionMatrix);
 }
 
+void ModuleExc4::updateUnscaled(float dt)
+{
+    camera.update(dt);
+}
+
 void ModuleExc4::update(float dt)
 {
-    // Keep camera speed independent of the game time scale.
-    camera.update(app->getRealDeltaTime());
-
     // Simple rotation animation to showcase the GameTimer features
     constexpr float rotationDuration = 6.f;
     animationAngle = std::fmod(animationAngle + XM_2PI * (dt / rotationDuration), XM_2PI);

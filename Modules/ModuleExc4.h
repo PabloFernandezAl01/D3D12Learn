@@ -20,6 +20,7 @@ public:
     bool init() override;
     void render() override;
     void update(float dt) override;
+    void updateUnscaled(float dt) override;
 
     bool IsGridVisible() const { return showGrid; }
     void SetGridVisible(bool visible) { showGrid = visible; }

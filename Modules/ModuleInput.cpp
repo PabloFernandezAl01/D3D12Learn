@@ -12,7 +12,7 @@ ModuleInput::ModuleInput(HWND hWnd)
     mouse->SetWindow(hWnd);
 }
 
-void ModuleInput::update(float)
+void ModuleInput::updateUnscaled(float)
 {
     keyboardTracker.Update(keyboard->GetState());
 
