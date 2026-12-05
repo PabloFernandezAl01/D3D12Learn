@@ -38,13 +38,13 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     modules.push_back(shaderDescriptors);
     modules.push_back(samplers);
 
-    //// Exercise 1
+    // Exercise 1
     //modules.push_back(new ModuleExc1(d3d12));
 
-    //// Exercise 2
+    // Exercise 2
     //modules.push_back(new ModuleExc2(d3d12, resources));
 
-    //// Exercise 3
+    // Exercise 3
     //modules.push_back(new ModuleExc3(d3d12, resources));
 
     // Exercise 4
@@ -72,7 +72,6 @@ bool Application::init()
 		ret = (*it)->init();
 
     eTimer.Reset();
-    gTimer.Play();
 
     frameStatistics.deltaTimeHistory.reserve(FrameStatistics::MAX_DELTAS);
 

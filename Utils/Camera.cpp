@@ -1,7 +1,6 @@
 #include "Globals.h"
 #include "Camera.h"
 #include "Application.h"
-#include "Logger.h"
 #include "Modules/D3D12Module.h"
 #include "Modules/ModuleInput.h"
 
@@ -170,8 +169,6 @@ void Camera::Focus(const Vector3& position)
 
 void Camera::LookAt(const Vector3& eye, const Vector3& target, const Vector3& up)
 {
-	const bool viewChanged = this->eye != eye || this->target != target;
-
 	// Build the camera basis using the supplied up direction as a reference.
 	forward = (target - eye);
 	forward.Normalize();
@@ -184,11 +181,6 @@ void Camera::LookAt(const Vector3& eye, const Vector3& target, const Vector3& up
 
 	this->target = target;
 	this->eye = eye;
-
-	// Logs the camera position and its target position to the output console
-	if (app && viewChanged)
-		app->getLogger()->Log("Camera Eye (%.3f, %.3f, %.3f) | Target (%.3f, %.3f, %.3f)",
-			this->eye.x, this->eye.y, this->eye.z, this->target.x, this->target.y, this->target.z);
 }
 
 void Camera::SetPostion(const Vector3& eye)

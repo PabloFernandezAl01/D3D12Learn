@@ -147,13 +147,22 @@ void ModuleEditor::drawFPSGraph()
     ImGui::Separator();
 
     if (ImGui::Button("Play"))
+    {
         app->resumeGame();
+        logger->Log("Simulation resumed.");
+    }
     ImGui::SameLine();
     if (ImGui::Button("Stop"))
+    {
         app->pauseGame();
+        logger->Log("Simulation stopped.");
+    }
     ImGui::SameLine();
     if (ImGui::Button("PlayOneFrame"))
+    {
         app->playOneFrame();
+        logger->Log("Single simulation frame requested.");
+    }
 
     ImGui::Separator();
 
