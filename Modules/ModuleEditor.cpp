@@ -83,6 +83,13 @@ void ModuleEditor::drawAssignment()
 {
     if (ImGui::Begin("Assignment", &showAssignment))
     {
+        const double averageFPS = app->getFrameStatistics().averageFPS;
+        if (averageFPS > 0.0)
+            ImGui::Text("Average FPS: %.1f", averageFPS);
+        else
+            ImGui::TextUnformatted("Average FPS: --");
+        ImGui::Separator();
+
         bool showGrid = moduleExc4->IsGridVisible();
         if (ImGui::Checkbox("Show Grid", &showGrid))
             moduleExc4->SetGridVisible(showGrid);

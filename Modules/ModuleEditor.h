@@ -36,7 +36,7 @@ private:
     std::unique_ptr<ImGuiPass> imGuiPass;
 
     // Windows
-    bool showAssignment = false;
+    bool showAssignment = true;
     bool showConsole = false;
     bool showFPSGraph = false;
     bool showHardwareInfo = false;
