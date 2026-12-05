@@ -78,24 +78,31 @@ The editor and camera use real frame time, while animation uses the game clock. 
 
 ## Additional Funcionality
 
-### FPS Graph and frame timing
+### 1. FPS Graph and frame timing
 
-#### Engine timer
+#### 1.1. Engine timer
 
 `EngineTimer` uses `std::chrono::steady_clock` to measure the real time between frames. Each call to `Tick()` records how many seconds have elapsed since the previous tick. The engine uses this unscaled delta for camera movement and frame statistics. Since the measurement runs from one tick to the next, it includes time spent presenting the previous frame and waiting for the frame-rate cap. [Engine timer](Utils/EngineTimer.cpp) · [Frame loop](Application.cpp)
 
-#### Game timer
+#### 1.2. Game timer
 
 `GameTimer` takes the engine delta and decides whether to advance the simulation. On an active update, it multiplies the real delta by **Time scale** and adds the result to the accumulated game time. For example, a 16 ms engine frame at `0.5x` advances the simulation by 8 ms. **Stop** suspends simulation updates while the camera and interface continue to run. **PlayOneFrame** schedules one scaled simulation update on the next engine frame and then leaves the simulation paused. The size of that step comes from the measured frame interval. [Game timer](Utils/GameTimer.cpp)
 
-#### Reading the graphs
+#### 1.3. Reading the graphs
 
 The engine keeps the most recent **100 frame times** in a circular history. Both histograms display the same samples in chronological order, with the editor converting seconds to milliseconds for the second plot. **Average FPS** is the reciprocal of the mean frame time, so an average of about `16.67 ms` corresponds to `60 FPS`. Taller bars indicate longer frames and make spikes easy to spot. [Frame statistics](Application.cpp) · [FPS Graph panel](Modules/ModuleEditor.cpp)
 
 **Max FPS** sets a frame-time budget. At `30 FPS`, the budget is about `33.33 ms`. A frame that takes `20 ms` leaves roughly `13.33 ms` for the engine to wait. Setting the cap to `0` disables this extra wait. The swap chain still presents with vertical sync enabled. Try comparing `0.5x` and `2x` at the same FPS cap. The quad changes speed while the graphs continue to report real frame times. [Frame limiter](Application.cpp) · [Frame presentation](Modules/D3D12Module.cpp)
 
-### Logger and console
+### 2. Logger and console
 
 The application owns a single `Logger` that sends messages to the Windows debugger output and keeps the most recent **2,000 entries** in memory by default. Each entry stores the message and its severity. A `std::deque` lets the logger add new messages at the back and discard the oldest from the front when it reaches capacity. The `LOG`, `LOG_WARNING` and `LOG_ERROR` macros also include the source file and line when a message needs that context. [Logger interface](Utils/Logger.h) · [Logger implementation](Utils/Logger.cpp)
 
 Open **Windows → Console**, then press **Play**, **Stop** or **PlayOneFrame** in **FPS Graph** to see one entry per action. The console uses severity to color and filter messages without changing the saved history. **Auto-scroll** follows new entries while you are at the bottom, so you can scroll up to read older ones. **Clear** empties the in-memory history. [Editor console](Modules/ModuleEditor.cpp)
+
+## Additional Comments
+
+1. **Shared frame setup.** `D3D12Module::preRender()` transitions the back buffer from `PRESENT` to `RENDER_TARGET` and prepares the render and depth targets. `postRender()` transitions it back to `PRESENT`, submits the command list and presents the frame. Each exercise records its own draw commands between those steps, so the state transitions and submission code are shared. [D3D12Module](Modules/D3D12Module.cpp)
+2. **Separate upload commands.** `ModuleResources` has its own command list and allocator so it can record and submit buffer and texture uploads independently of the frame's draw commands. Uploads use the same direct queue, and the module waits for each upload to finish before reusing its allocator or releasing the staging resource. [ModuleResources](Modules/ModuleResources.cpp)
+3. **Camera updates in real time.** `Module::updateUnscaled()` runs every active engine frame using the real delta time. The camera and input use this hook so camera movement remains available when the simulation is stopped and keeps the same speed when the game time scale changes. [Module](Modules/Module.h) · [Frame loop](Application.cpp)
+4. **Input state tracking.** `ModuleInput` uses DirectXTK's `KeyboardStateTracker` and `ButtonStateTracker`. They compare the current input with the previous sample and expose press and release transitions, so the engine can respond to a new key press or mouse click without keeping a separate previous state for each key or button. [ModuleInput](Modules/ModuleInput.cpp)
