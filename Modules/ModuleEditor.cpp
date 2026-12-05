@@ -6,6 +6,7 @@
 #include "Application.h"
 #include "Utils/Logger.h"
 
+#include <algorithm>
 #include <initializer_list>
 #include <cstdio>
 #include <utility>
@@ -89,6 +90,35 @@ void ModuleEditor::drawAssignment()
         bool showWorldAxes = moduleExc4->AreWorldAxesVisible();
         if (ImGui::Checkbox("Show World Axes", &showWorldAxes))
             moduleExc4->SetWorldAxesVisible(showWorldAxes);
+
+        using SamplerType = ModuleSampler::Type;
+        struct SamplerOption
+        {
+            SamplerType type;
+            const char* label;
+        };
+        constexpr SamplerOption options[] = {
+            { SamplerType::LinearWrap, "Wrap with Bilinear filtering" },
+            { SamplerType::LinearClamp, "Clamp with Bilinear filtering" },
+            { SamplerType::PointWrap, "Wrap with Point filtering" },
+            { SamplerType::PointClamp, "Clamp with Point filtering" }
+        };
+
+        const SamplerType activeSampler = moduleExc4->GetActiveSampler();
+        const auto activeOption = std::ranges::find(options, activeSampler, &SamplerOption::type);
+        const char* preview = activeOption != std::end(options) ? activeOption->label : "";
+        if (ImGui::BeginCombo("Sampler", preview))
+        {
+            for (const SamplerOption& option : options)
+            {
+                const bool selected = option.type == activeSampler;
+                if (ImGui::Selectable(option.label, selected))
+                    moduleExc4->SetActiveSampler(option.type);
+                if (selected)
+                    ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
     }
     ImGui::End();
 }

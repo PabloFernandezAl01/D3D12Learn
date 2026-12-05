@@ -37,38 +37,21 @@ bool ModuleSampler::cleanUp()
 
 void ModuleSampler::CreateDefaultSamplers()
 {
-    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = samplersHeap->GetCPUDescriptorHandleForHeapStart();
-
-    // 1.- Create an array with all the default samples
-    D3D12_SAMPLER_DESC samplers[] = {
-        {
-            // 1. Linear wrap
-            D3D12_FILTER_MIN_MAG_MIP_LINEAR ,
-            D3D12_TEXTURE_ADDRESS_MODE_WRAP , D3D12_TEXTURE_ADDRESS_MODE_WRAP , D3D12_TEXTURE_ADDRESS_MODE_WRAP ,
-            0.0f, // MipLODBias
-            1, // MaxAnisotropy
-            D3D12_COMPARISON_FUNC_ALWAYS , // ignored for non-comparison filters
-            { 0, 0, 0, 0 }, // BorderColor (unused)
-            0.0f, D3D12_FLOAT32_MAX // MinLOD, MaxLOD
-        },
-        {
-            // 2. Point clamp
-            D3D12_FILTER_MIN_MAG_MIP_POINT,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
-            D3D12_TEXTURE_ADDRESS_MODE_CLAMP,
-            0.0f, // MipLODBias
-            1, // MaxAnisotropy
-            D3D12_COMPARISON_FUNC_ALWAYS , // ignored for non-comparison filters
-            { 0, 0, 0, 0 }, // BorderColor (unused)
-            0.0f, D3D12_FLOAT32_MAX // MinLOD, MaxLOD
-        }
+    const auto createSampler = [this](Type type, D3D12_FILTER filter, D3D12_TEXTURE_ADDRESS_MODE addressMode)
+    {
+        D3D12_SAMPLER_DESC desc{};
+        desc.Filter = filter;
+        desc.AddressU = addressMode;
+        desc.AddressV = addressMode;
+        desc.AddressW = addressMode;
+        desc.MaxAnisotropy = 1;
+        desc.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+        desc.MaxLOD = D3D12_FLOAT32_MAX;
+        mDevice->CreateSampler(&desc, GetCPUHandle(static_cast<int>(type)));
     };
 
-    // 2.- Add them to the heap contiguously
-    for (size_t i = 0; i < std::size(samplers); ++i)
-    {
-        mDevice->CreateSampler(&samplers[i], cpuHandle);
-        cpuHandle.ptr += samplerDescriptorSize; // Next slot
-    }
+    createSampler(Type::LinearWrap, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP);
+    createSampler(Type::LinearClamp, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP);
+    createSampler(Type::PointWrap, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_WRAP);
+    createSampler(Type::PointClamp, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_CLAMP);
 }

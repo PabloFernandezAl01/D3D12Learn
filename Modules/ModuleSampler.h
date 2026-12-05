@@ -8,6 +8,14 @@ class ModuleSampler : public Module
 {
 public:
 
+    enum class Type
+    {
+        LinearWrap,
+        PointClamp,
+        LinearClamp,
+        PointWrap
+    };
+
     ModuleSampler(D3D12Module* d3d12);
 
     bool init() override;
@@ -20,9 +28,10 @@ public:
         return CD3DX12_CPU_DESCRIPTOR_HANDLE(samplersHeap->GetCPUDescriptorHandleForHeapStart(), index, samplerDescriptorSize);
     }
 
-    inline D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(int index)
+    inline D3D12_GPU_DESCRIPTOR_HANDLE GetGPUHandle(Type type) const
     {
-        return CD3DX12_GPU_DESCRIPTOR_HANDLE(samplersHeap->GetGPUDescriptorHandleForHeapStart(), index, samplerDescriptorSize);
+        return CD3DX12_GPU_DESCRIPTOR_HANDLE(
+            samplersHeap->GetGPUDescriptorHandleForHeapStart(), static_cast<int>(type), samplerDescriptorSize);
     }
 
 private:

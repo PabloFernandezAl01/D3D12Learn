@@ -1,13 +1,13 @@
 #pragma once
 
 #include "Module.h"
+#include "ModuleSampler.h"
 #include "Math/SimpleMath.h"
 #include "Utils/Camera.h"
 
 class D3D12Module;
 class ModuleResources;
 class ModuleShaderDescriptors;
-class ModuleSampler;
 class DebugDrawPass;
 
 class ModuleExc4 : public Module
@@ -25,6 +25,8 @@ public:
     void SetGridVisible(bool visible) { showGrid = visible; }
     bool AreWorldAxesVisible() const { return showWorldAxes; }
     void SetWorldAxesVisible(bool visible) { showWorldAxes = visible; }
+    ModuleSampler::Type GetActiveSampler() const { return activeSampler; }
+    void SetActiveSampler(ModuleSampler::Type type) { activeSampler = type; }
 
 private:
 
@@ -71,7 +73,7 @@ private:
     // Texture
     ComPtr<ID3D12Resource> quadTexture;
     D3D12_GPU_DESCRIPTOR_HANDLE texGPUHandler{};
-    D3D12_GPU_DESCRIPTOR_HANDLE samplerGPUHandler{};
+    ModuleSampler::Type activeSampler = ModuleSampler::Type::LinearWrap;
 
     Camera camera{};
     Matrix modelMatrix{};

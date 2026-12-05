@@ -5,7 +5,6 @@
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleShaderDescriptors.h"
-#include "Modules/ModuleSampler.h"
 #include "Utils/DebugDrawPass.h"
 
 #include <cmath>
@@ -57,13 +56,10 @@ bool ModuleExc4::init()
 
     texGPUHandler = shaderDescriptors->GetGPUHandle(textureHeapSlot);
 
-    // 7.- Get the samplers GPU handle
-    samplerGPUHandler = samplers->GetGPUHandle(0);
-
-    // 8.- Init camera
+    // 7.- Init camera
     camera.LookAt(Vector3(0.f, 3.f, 10.f), Vector3::Zero, Vector3::Up);
 
-    // 9.- Init Debug Draw
+    // 8.- Init Debug Draw
     debugDraw = std::make_unique<DebugDrawPass>(device, d3d12->getCommandQueue());
 
     return true;
@@ -92,7 +88,7 @@ void ModuleExc4::render()
     commandList->SetGraphicsRootDescriptorTable(1, texGPUHandler);
 
     // 6.- BIND SAMPLERS TABLE
-    commandList->SetGraphicsRootDescriptorTable(2, samplerGPUHandler);
+    commandList->SetGraphicsRootDescriptorTable(2, samplers->GetGPUHandle(activeSampler));
 
     // 7.- ASSIGN THE MVP AS ROOT CONSTANTS
 
