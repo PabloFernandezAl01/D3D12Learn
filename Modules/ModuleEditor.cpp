@@ -32,6 +32,7 @@ void ModuleEditor::preRender()
     // Menu
     drawMenu();
 
+    // Assingment
     if (showAssignment)
         drawAssignment();
 
@@ -39,9 +40,11 @@ void ModuleEditor::preRender()
     if (showConsole)
         drawConsole();
 
+    // FPS and game controls
     if (showFPSGraph)
         drawFPSGraph();
 
+    // Hardware information
     if (showHardwareInfo)
         drawHardwareInfo();
 }

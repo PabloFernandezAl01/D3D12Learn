@@ -148,10 +148,6 @@ void Application::update()
             }
         }
     }
-
-    /*LOG(*logger, "Esto es un LOG");
-    LOG_WARNING(*logger, "Esto es un WARNING");
-    LOG_ERROR(*logger, "Hola esto es un ERROR");*/
 }
 
 void Application::updateFrameStatistics(double realDeltaTime)

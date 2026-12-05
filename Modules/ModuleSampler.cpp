@@ -24,7 +24,6 @@ bool ModuleSampler::init()
     // 2.- Store descriptor size
     samplerDescriptorSize = mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
 
-    // 3.-
     CreateDefaultSamplers();
 
     return true;
@@ -50,8 +49,8 @@ void ModuleSampler::CreateDefaultSamplers()
         mDevice->CreateSampler(&desc, GetCPUHandle(static_cast<int>(type)));
     };
 
-    createSampler(Type::LinearWrap, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP);
-    createSampler(Type::LinearClamp, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP);
-    createSampler(Type::PointWrap, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_WRAP);
-    createSampler(Type::PointClamp, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_CLAMP);
+    createSampler(Type::LinearWrap, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP); // Wrap with Bilinear filtering
+    createSampler(Type::LinearClamp, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP); // Clamp with Bilinear filtering
+    createSampler(Type::PointWrap, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_WRAP); // Wrap with Point filtering
+    createSampler(Type::PointClamp, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_CLAMP); // Clamp with Point filtering
 }

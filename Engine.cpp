@@ -19,6 +19,8 @@
 
 #include "backends/imgui_impl_win32.h"
 
+#include <cstdlib>
+
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 #define MAX_LOADSTRING 100
@@ -233,12 +235,20 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         if (app == nullptr)
             break;
 
-        if (wParam == SIZE_MINIMIZED) {
+        if (wParam == SIZE_MINIMIZED)
+        {
             app->setPaused(true);
         }
-        else {
+        else if (app->getD3D12()->resize())
+        {
             app->setPaused(false);
-            app->getD3D12()->resize();
+        }
+        else
+        {
+            // Prevent the app to keep going when a resize went wrong
+            app->setPaused(true);
+            OutputDebugStringA("Failed to resize the swap chain.\n");
+            PostQuitMessage(EXIT_FAILURE);
         }
         break;
     case WM_SYSKEYDOWN:

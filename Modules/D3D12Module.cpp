@@ -251,11 +251,7 @@ bool D3D12Module::cleanUp()
     // The GPU can still be using command allocators and swap-chain buffers
     // submitted by the last frame. Wait before their ComPtr members release.
     if (mCommandQueue && mFence && mFenceEvent)
-    {
-        const UINT64 fenceValue = ++mFrameCounter;
-        mCommandQueue->Signal(mFence.Get(), fenceValue);
-        waitForFence(fenceValue);
-    }
+        flush();
 
     if (mFenceEvent)
     {
@@ -266,21 +262,24 @@ bool D3D12Module::cleanUp()
 	return true;
 }
 
-void D3D12Module::resize()
+bool D3D12Module::resize()
 {
     RECT clientRect = {};
-    GetClientRect(hWnd, &clientRect);
+    if (!GetClientRect(hWnd, &clientRect))
+        return false;
 
-    uint64_t newWidth = static_cast<uint64_t>(clientRect.right) - clientRect.left;
-    uint64_t newHeight = static_cast<uint64_t>(clientRect.bottom) - clientRect.top;
+    const UINT newWidth = static_cast<UINT>(clientRect.right - clientRect.left);
+    const UINT newHeight = static_cast<UINT>(clientRect.bottom - clientRect.top);
 
     if (newWidth == 0 || newHeight == 0)
-        return;
+        return true;
 
     if (mWidth == newWidth && mHeight == newHeight)
-        return;
+        return true;
 
-    flush();
+    DXGI_SWAP_CHAIN_DESC swapChainDesc = {};
+    if (FAILED(mSwapChain->GetDesc(&swapChainDesc)) || !flush())
+        return false;
 
     // Reset RTVs from old buffers
     for (UINT i = 0; i < backbufferCount; ++i)
@@ -289,26 +288,21 @@ void D3D12Module::resize()
         mFenceValues[i] = 0;
     }
 
-    DXGI_SWAP_CHAIN_DESC swapChainDesc = {};
-    ThrowIfFailed(mSwapChain->GetDesc(&swapChainDesc));
-
-    ThrowIfFailed(mSwapChain->ResizeBuffers(
+    if (FAILED(mSwapChain->ResizeBuffers(
         backbufferCount,
         newWidth,
         newHeight,
         swapChainDesc.BufferDesc.Format,
-        swapChainDesc.Flags));
+        swapChainDesc.Flags
+    )))
+        return false;
 
     mWidth = newWidth;
     mHeight = newHeight;
 
     mBackBufferIndex = mSwapChain->GetCurrentBackBufferIndex();
 
-    if (!createRenderTargetViews())
-        return;
-
-    if (!createDepthStencilView())
-        return;
+    return createRenderTargetViews() && createDepthStencilView();
 }
 
 void D3D12Module::updateHardwareInfo(double realDeltaTime)
@@ -322,21 +316,27 @@ void D3D12Module::updateHardwareInfo(double realDeltaTime)
     }
 }
 
-void D3D12Module::flush()
+bool D3D12Module::flush()
 {
-    // Wait for GPU to finish before resizing buffers that might be using
+    // Wait for the GPU to finish work already submitted to the queue.
     const UINT64 fenceValue = ++mFrameCounter;
-    ThrowIfFailed(mCommandQueue->Signal(mFence.Get(), fenceValue));
-    waitForFence(fenceValue);
+    if (FAILED(mCommandQueue->Signal(mFence.Get(), fenceValue)))
+        return false;
+
+    return waitForFence(fenceValue);
 }
 
-void D3D12Module::waitForFence(UINT64 value)
+bool D3D12Module::waitForFence(UINT64 value)
 {
     if (value != 0 && mFence->GetCompletedValue() < value)
     {
-        mFence->SetEventOnCompletion(value, mFenceEvent);
-        WaitForSingleObject(mFenceEvent, INFINITE);
+        if (FAILED(mFence->SetEventOnCompletion(value, mFenceEvent)))
+            return false;
+
+        return WaitForSingleObject(mFenceEvent, INFINITE) == WAIT_OBJECT_0;
     }
+
+    return true;
 }
 
 void D3D12Module::preRender()
@@ -358,8 +358,6 @@ void D3D12Module::preRender()
     mCommandList->OMSetRenderTargets(1, &rtv, false, &dsv);
     mCommandList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.f, 0, 0, nullptr);
 }
-
-void D3D12Module::render() {}
 
 void D3D12Module::postRender()
 {

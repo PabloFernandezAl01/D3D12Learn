@@ -28,6 +28,8 @@ bool ModuleExc2::init()
 
     // 3.- Create VERTEX buffer
     vertexBuffer = resources->CreateDefaultBuffer(vertices, sizeof(vertices));
+    if (!vertexBuffer)
+        return false;
 
     // 4.- Fill Vertex Buffer View
     mVertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();

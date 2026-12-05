@@ -15,11 +15,10 @@ public:
     bool cleanUp() override;
 
     void preRender() override;
-    void render() override;
     void postRender() override;
 
-    void resize();
-    void flush();
+    bool resize();
+    bool flush();
     void updateHardwareInfo(double realDeltaTime);
 
     // Getters
@@ -57,7 +56,7 @@ private:
     bool createRenderTargetViews();
     bool createDepthStencilView();
 
-    void waitForFence(UINT64 value);
+    bool waitForFence(UINT64 value);
 
     // Instance to the Window
     HWND hWnd;

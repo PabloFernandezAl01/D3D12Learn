@@ -52,12 +52,22 @@ ComPtr<ID3D12Resource> ModuleResources::CreateUploadBuffer(const void* data, siz
 	CD3DX12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE_UPLOAD);
 
 	// 4.- Create the resource
-	d3d12->getDevice()->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&buffer));
+	if (FAILED(d3d12->getDevice()->CreateCommittedResource
+	(
+		&heapProps, 
+		D3D12_HEAP_FLAG_NONE, 
+		&desc,
+		D3D12_RESOURCE_STATE_GENERIC_READ, 
+		nullptr, 
+		IID_PPV_ARGS(&buffer)
+	)))
+		return nullptr;
 
 	// 5.- Map the buffer: get a CPU pointer to its memory
 	CD3DX12_RANGE readRange(0, 0); // We won't read from it, so range is (0,0)
 	BYTE* bufferPtr = nullptr;
-	buffer->Map(0, &readRange, reinterpret_cast<void**>(&bufferPtr));
+	if (FAILED(buffer->Map(0, &readRange, reinterpret_cast<void**>(&bufferPtr))))
+		return nullptr;
 
 	// 6.- Copy our application data into the CPU buffer
 	memcpy(bufferPtr, data, bufferSize);
@@ -83,31 +93,45 @@ ComPtr<ID3D12Resource> ModuleResources::CreateDefaultBuffer(const void* data, si
 		CD3DX12_HEAP_PROPERTIES defaultHeapProps(D3D12_HEAP_TYPE_DEFAULT);
 
 		// 4.- Create the resource
-		d3d12->getDevice()->CreateCommittedResource(&defaultHeapProps, D3D12_HEAP_FLAG_NONE, &defaultBufferDesc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&defaultBuffer));
+		if (FAILED(d3d12->getDevice()->CreateCommittedResource(
+			&defaultHeapProps, 
+			D3D12_HEAP_FLAG_NONE, 
+			&defaultBufferDesc,
+			D3D12_RESOURCE_STATE_COPY_DEST, 
+			nullptr, 
+			IID_PPV_ARGS(&defaultBuffer)
+		)))
+			return nullptr;
 
 	// B) CREATE STAGING BUFFER (UPLOAD TYPE)
 	ComPtr<ID3D12Resource> stagingBuffer = CreateUploadBuffer(data, bufferSize);
+	if (!stagingBuffer)
+		return nullptr;
 
 	// C) ADD A GPU COMMAND TO COPY THE STATING BUFFER INTO THE DEFAULT BUFFER
 
 		// 1.- Reset command allocator
-		mCommandAllocator->Reset();
+		if (FAILED(mCommandAllocator->Reset()))
+			return nullptr;
 
 		// 2.- Reset command list
-		mCommandList->Reset(mCommandAllocator.Get(), nullptr);
+		if (FAILED(mCommandList->Reset(mCommandAllocator.Get(), nullptr)))
+			return nullptr;
 
 		// 3.- Record the copy
 		mCommandList->CopyResource(defaultBuffer.Get(), stagingBuffer.Get());
 
 		// 4.- Close the command list
-		mCommandList->Close();
+		if (FAILED(mCommandList->Close()))
+			return nullptr;
 
 		// 5.- Execute the command
 		ID3D12CommandList* lists[] = { mCommandList.Get() };
 		d3d12->getCommandQueue()->ExecuteCommandLists(1, lists);
 
 		// 6.- Wait for the GPU to finish the copy
-		d3d12->flush();
+		if (!d3d12->flush())
+			return nullptr;
 
 	return defaultBuffer;
 }
@@ -139,7 +163,15 @@ ComPtr<ID3D12Resource> ModuleResources::CreateTextureFromFile(const std::wstring
 	if (image.GetMetadata().mipLevels == 1 && !DirectX::IsCompressed(image.GetMetadata().format))
 	{
 		DirectX::ScratchImage mipChain;
-		if (SUCCEEDED(DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), DirectX::TEX_FILTER_DEFAULT, 0, mipChain)))
+		if (SUCCEEDED(DirectX::GenerateMipMaps
+		(
+			image.GetImages(), 
+			image.GetImageCount(), 
+			image.GetMetadata(), 
+			DirectX::TEX_FILTER_DEFAULT,
+			0, 
+			mipChain)
+		))
 			image = std::move(mipChain);
 	}
 
@@ -184,8 +216,8 @@ ComPtr<ID3D12Resource> ModuleResources::CreateTextureFromFile(const std::wstring
 	}
 
 	// 7.- Two steps in one call:
-	// A.- Copies the texture data to the staging buffer (Map & UnMap)
-	// B.- Records the copy from the STAGING buffer to the DEFAULT buffer (CopyTextureRegion)
+		// A.- Copies the texture data to the staging buffer (Map & UnMap)
+		// B.- Records the copy from the STAGING buffer to the DEFAULT buffer (CopyTextureRegion)
 
 		// 7.1.- Reset command allocator
 		mCommandAllocator->Reset();
@@ -213,7 +245,8 @@ ComPtr<ID3D12Resource> ModuleResources::CreateTextureFromFile(const std::wstring
 		d3d12->getCommandQueue()->ExecuteCommandLists(1, lists);
 
 		// 7.6.- Wait for the GPU to finish the copy
-		d3d12->flush();
+		if (!d3d12->flush())
+			return nullptr;
 
 
 	return texture;
