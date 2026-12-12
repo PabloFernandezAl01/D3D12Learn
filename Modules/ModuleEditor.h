@@ -6,14 +6,14 @@
 class ImGuiPass;
 class D3D12Module;
 class Logger;
-class ModuleExc4;
+class ModuleExc5;
 
 class ModuleEditor : public Module
 {
 
 public:
 
-    ModuleEditor(D3D12Module* d3d12, HWND hWnd, ModuleExc4* moduleExc4);
+    ModuleEditor(D3D12Module* d3d12, HWND hWnd, ModuleExc5* moduleExc5);
 
     bool init() override;
     void preRender() override;
@@ -31,7 +31,7 @@ private:
     HWND hWnd;
 
     D3D12Module* d3d12;
-    ModuleExc4* moduleExc4;
+    ModuleExc5* moduleExc5;
 
     std::unique_ptr<ImGuiPass> imGuiPass;
 

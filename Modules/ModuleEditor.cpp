@@ -2,7 +2,7 @@
 #include "ModuleEditor.h"
 #include "ImGUI/ImGuiPass.h"
 #include "Modules/D3D12Module.h"
-#include "ModuleExc4.h"
+#include "ModuleExc5.h"
 #include "Application.h"
 #include "Utils/Logger.h"
 
@@ -11,8 +11,8 @@
 #include <cstdio>
 #include <utility>
 
-ModuleEditor::ModuleEditor(D3D12Module* d3d12, HWND hWnd, ModuleExc4* assignment)
-    : hWnd(hWnd), d3d12(d3d12), moduleExc4(assignment), logger(nullptr)
+ModuleEditor::ModuleEditor(D3D12Module* d3d12, HWND hWnd, ModuleExc5* assignment)
+    : hWnd(hWnd), d3d12(d3d12), moduleExc5(assignment), logger(nullptr)
 {
 }
 
@@ -93,13 +93,13 @@ void ModuleEditor::drawAssignment()
             ImGui::TextUnformatted("Average FPS: --");
         ImGui::Separator();
 
-        bool showGrid = moduleExc4->IsGridVisible();
+        bool showGrid = moduleExc5->IsGridVisible();
         if (ImGui::Checkbox("Show Grid", &showGrid))
-            moduleExc4->SetGridVisible(showGrid);
+            moduleExc5->SetGridVisible(showGrid);
 
-        bool showWorldAxes = moduleExc4->AreWorldAxesVisible();
+        bool showWorldAxes = moduleExc5->AreWorldAxesVisible();
         if (ImGui::Checkbox("Show World Axes", &showWorldAxes))
-            moduleExc4->SetWorldAxesVisible(showWorldAxes);
+            moduleExc5->SetWorldAxesVisible(showWorldAxes);
 
         using SamplerType = ModuleSampler::Type;
         struct SamplerOption
@@ -114,7 +114,7 @@ void ModuleEditor::drawAssignment()
             { SamplerType::PointClamp, "Clamp with Point filtering" }
         };
 
-        const SamplerType activeSampler = moduleExc4->GetActiveSampler();
+        const SamplerType activeSampler = moduleExc5->GetActiveSampler();
         const auto activeOption = std::ranges::find(options, activeSampler, &SamplerOption::type);
         const char* preview = activeOption != std::end(options) ? activeOption->label : "";
         if (ImGui::BeginCombo("Sampler", preview))
@@ -123,7 +123,7 @@ void ModuleEditor::drawAssignment()
             {
                 const bool selected = option.type == activeSampler;
                 if (ImGui::Selectable(option.label, selected))
-                    moduleExc4->SetActiveSampler(option.type);
+                    moduleExc5->SetActiveSampler(option.type);
                 if (selected)
                     ImGui::SetItemDefaultFocus();
             }

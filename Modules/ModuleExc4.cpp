@@ -46,7 +46,7 @@ bool ModuleExc4::init()
     vertexBufferView.SizeInBytes = sizeof(vertices);
 
     // 5.- Create the texture resource in the DEFAULT heap
-    quadTexture = resources->CreateTextureFromFile(L"Assets/dog.dds");
+    quadTexture = resources->CreateTextureFromFile(L"Assets/Textures/dog.dds");
 
     // 6.- Create the view descriptor using ModuleShaderDescriptors
     UINT textureHeapSlot = shaderDescriptors->CreateSRV(quadTexture.Get());

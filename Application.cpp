@@ -5,6 +5,7 @@
 #include "Modules/ModuleExc2.h"
 #include "Modules/ModuleExc3.h"
 #include "Modules/ModuleExc4.h"
+#include "Modules/ModuleExc5.h"
 #include "Modules/D3D12Module.h"
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleShaderDescriptors.h"
@@ -48,11 +49,15 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     //modules.push_back(new ModuleExc3(d3d12, resources));
 
     // Exercise 4
-    auto* moduleExc4 = new ModuleExc4(d3d12, resources, shaderDescriptors, samplers);
-    modules.push_back(moduleExc4);
+    /*auto* moduleExc4 = new ModuleExc4(d3d12, resources, shaderDescriptors, samplers);
+    modules.push_back(moduleExc4);*/
+
+    // Exercise 5
+    auto* moduleExc5 = new ModuleExc5(d3d12, resources, shaderDescriptors, samplers);
+    modules.push_back(moduleExc5);
 
     // Editor (After the exercises so the UI is in front)
-    editor = new ModuleEditor(d3d12, (HWND)hWnd, moduleExc4);
+    editor = new ModuleEditor(d3d12, (HWND)hWnd, moduleExc5);
     modules.push_back(editor);
 }
 

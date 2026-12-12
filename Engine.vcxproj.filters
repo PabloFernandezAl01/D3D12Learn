@@ -2,6 +2,15 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
+    <ClCompile Include="Models\Material.cpp">
+      <Filter>Models</Filter>
+    </ClCompile>
+    <ClCompile Include="Models\Mesh.cpp">
+      <Filter>Models</Filter>
+    </ClCompile>
+    <ClCompile Include="Models\Model.cpp">
+      <Filter>Models</Filter>
+    </ClCompile>
     <ClCompile Include="Utils\EngineTimer.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
@@ -100,6 +109,15 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application.h" />
+    <ClInclude Include="Models\Material.h">
+      <Filter>Models</Filter>
+    </ClInclude>
+    <ClInclude Include="Models\Mesh.h">
+      <Filter>Models</Filter>
+    </ClInclude>
+    <ClInclude Include="Models\Model.h">
+      <Filter>Models</Filter>
+    </ClInclude>
     <ClInclude Include="Utils\DebugDrawPass.h">
       <Filter>Utils</Filter>
     </ClInclude>
@@ -229,6 +247,9 @@
     </Filter>
     <Filter Include="Modules">
       <UniqueIdentifier>{6b2d96ad-98fe-4ec1-a1ed-4a58025e343a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Models">
+      <UniqueIdentifier>{0b45e40c-ba80-4b99-9b26-0aaad9796bcd}</UniqueIdentifier>
     </Filter>
     <Filter Include="Math">
       <UniqueIdentifier>{7c93b17f-80bf-4e0b-8a3a-07939eff5287}</UniqueIdentifier>
