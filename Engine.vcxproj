@@ -196,6 +196,7 @@
     <ClInclude Include="Modules\ModuleExc2.h" />
     <ClInclude Include="Modules\ModuleExc3.h" />
     <ClInclude Include="Modules\ModuleExc4.h" />
+    <ClInclude Include="Modules\ModuleExc5.h" />
     <ClInclude Include="Modules\ModuleEditor.h" />
     <ClInclude Include="Modules\ModuleInput.h" />
     <ClInclude Include="Modules\ModuleResources.h" />
@@ -204,6 +205,7 @@
     <ClInclude Include="Input\Mouse.h" />
     <ClInclude Include="Utils\PlatformHelpers.h" />
     <ClInclude Include="Utils\ReadData.h" />
+    <ClInclude Include="Utils\TinyGltfConfig.h" />
     <ClInclude Include="Utils\Camera.h" />
     <ClInclude Include="Utils\EngineTimer.h" />
     <ClInclude Include="Utils\GameTimer.h" />
@@ -282,6 +284,9 @@
     <ClCompile Include="Utils\GameTimer.cpp" />
     <ClCompile Include="Utils\Logger.cpp" />
     <ClCompile Include="Utils\HardwareInfo.cpp" />
+    <ClCompile Include="Utils\TinyGltfImplementation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="Modules\D3D12Module.cpp" />
     <ClCompile Include="Utils\DebugDrawPass.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
@@ -306,6 +311,7 @@
     <ClCompile Include="Modules\ModuleExc2.cpp" />
     <ClCompile Include="Modules\ModuleExc3.cpp" />
     <ClCompile Include="Modules\ModuleExc4.cpp" />
+    <ClCompile Include="Modules\ModuleExc5.cpp" />
     <ClCompile Include="Modules\ModuleEditor.cpp" />
     <ClCompile Include="Modules\ModuleInput.cpp" />
     <ClCompile Include="Modules\ModuleResources.cpp" />
