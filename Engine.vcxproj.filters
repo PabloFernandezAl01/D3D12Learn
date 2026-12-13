@@ -274,10 +274,16 @@
     <FxCompile Include="Shaders\Exercise4PS.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="Shaders\Exercise5PS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
     <FxCompile Include="Shaders\Exercise3VS.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
     <FxCompile Include="Shaders\Exercise4VS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="Shaders\Exercise5VS.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
   </ItemGroup>

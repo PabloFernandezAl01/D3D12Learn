@@ -23,7 +23,8 @@ public:
 private:
 
     void drawMenu();
-    void drawAssignment();
+    void drawFirstAssignment();
+    void drawSecondAssignment();
     void drawConsole();
     void drawFPSGraph();
     void drawHardwareInfo();
@@ -36,7 +37,8 @@ private:
     std::unique_ptr<ImGuiPass> imGuiPass;
 
     // Windows
-    bool showAssignment = true;
+    bool showFirstAssignment = true;
+    bool showSecondAssignment = true;
     bool showConsole = false;
     bool showFPSGraph = false;
     bool showHardwareInfo = false;

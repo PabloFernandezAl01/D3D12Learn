@@ -5,6 +5,8 @@
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleShaderDescriptors.h"
 #include "Utils/DebugDrawPass.h"
+#include "Models/Model.h"
+#include "Models/Mesh.h"
 
 #include <cmath>
 
@@ -35,25 +37,12 @@ bool ModuleExc5::init()
     if (!createPSO())
         return false;
 
-    // 3.- Create VERTEX buffer
-    vertexBuffer = resources->CreateDefaultBuffer(vertices, sizeof(vertices));
-    if (!vertexBuffer)
+    // 3.- Load the duck model
+    duckModel = std::make_unique<Model>();
+    if (!duckModel->Load("Assets/Models/Duck/Duck.gltf"))
         return false;
 
-    // 4.- Fill Vertex Buffer View
-    vertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
-    vertexBufferView.StrideInBytes = sizeof(Vertex);
-    vertexBufferView.SizeInBytes = sizeof(vertices);
-
-    // 5.- Create the texture resource in the DEFAULT heap
-    quadTexture = resources->CreateTextureFromFile(L"Assets/Textures/dog.dds");
-
-    // 6.- Create the view descriptor using ModuleShaderDescriptors
-    UINT textureHeapSlot = shaderDescriptors->CreateSRV(quadTexture.Get());
-    if (textureHeapSlot == UINT_MAX)
-        return false;
-
-    texGPUHandler = shaderDescriptors->GetGPUHandle(textureHeapSlot);
+    modelMatrix = Matrix::CreateScale(0.01f);
 
     // 7.- Init camera
     camera.LookAt(Vector3(0.f, 3.f, 10.f), Vector3::Zero, Vector3::Up);
@@ -79,48 +68,47 @@ void ModuleExc5::render()
     // 3.- SET ROOT SIGNATURE
     commandList->SetGraphicsRootSignature(rootSignature.Get());
 
-    // 4.- SET DESCRIPTOR HEAPS (SAMPLERS HEAP AND SRV HEAP)
-    ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->GetHeap(), samplers->GetHeap()};
-    commandList->SetDescriptorHeaps(2, descriptorHeaps);
+    // 4.- ASSIGN THE MVP AS ROOT CONSTANTS
 
-    // 5.- BIND SRV TABLE
-    commandList->SetGraphicsRootDescriptorTable(1, texGPUHandler);
-
-    // 6.- BIND SAMPLERS TABLE
-    commandList->SetGraphicsRootDescriptorTable(2, samplers->GetGPUHandle(activeSampler));
-
-    // 7.- ASSIGN THE MVP AS ROOT CONSTANTS
-
-        // 7.1.- VIEW MATRIX
+        // 4.1.- VIEW MATRIX
         const Matrix viewMatrix = camera.GetViewMatrix();
 
-        // 7.2.- PROJECTION MATRIX
+        // 4.2.- PROJECTION MATRIX
         const Matrix projectionMatrix = camera.GetProjectionMatrix();
 
-        // 7.3.- TRANSPOSE to ensure column-major memory compatibility with HLSL
+        // 4.3.- TRANSPOSE to ensure column-major memory compatibility with HLSL
         const Matrix mvp = (modelMatrix * viewMatrix * projectionMatrix).Transpose();
         commandList->SetGraphicsRoot32BitConstants(0, mvpConstantCount, &mvp, 0);
 
-    // 8.- SET VERTEX BUFFER
-    commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
+    // 5.- VIEWPORT & SCISSOR
 
-    // 9.- VIEWPORT & SCISSOR
-
-        // 9.1.- Set Viewport
+        // 5.1.- Set Viewport
         const D3D12_VIEWPORT viewport = { 0.0f, 0.0f, winWidth, winHeight, 0.0f, 1.0f };
         commandList->RSSetViewports(1, &viewport);
 
-        // 9.2.- Set Scissor
+        // 5.2.- Set Scissor
         const D3D12_RECT scissor = { 0, 0, static_cast<LONG>(winWidth), static_cast<LONG>(winHeight) };
         commandList->RSSetScissorRects(1, &scissor);
 
-    // 10.- PRIMITIVE TOPOLOGY
+    // 6.- PRIMITIVE TOPOLOGY
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // 11.- DRAW CALL
-    commandList->DrawInstanced(6, 1, 0, 0);
+    for (const auto& mesh : duckModel->GetMeshes())
+    {
+        // 7.- SET VERTEX AND INDEX BUFFERS
+        commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
 
-    // 12.- DEBUG DRAW CALLS
+        if (mesh->HasIndeces())
+            commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
+
+        // 8.- DRAW CALL
+        if (mesh->HasIndeces())
+            commandList->DrawIndexedInstanced(mesh->GetNumIndices(), 1, 0, 0, 0);
+        else
+            commandList->DrawInstanced(mesh->GetNumVertices(), 1, 0, 0);
+    }
+
+    // 9.- DEBUG DRAW CALLS
     if (showGrid)
         dd::xzSquareGrid(-10.f, 10.f, 0.f, 1.f, dd::colors::LightGray);
 
@@ -140,32 +128,20 @@ void ModuleExc5::update(float dt)
     // Simple rotation animation to showcase the GameTimer features
     constexpr float rotationDuration = 6.f;
     animationAngle = std::fmod(animationAngle + XM_2PI * (dt / rotationDuration), XM_2PI);
-    modelMatrix = Matrix::CreateRotationZ(animationAngle);
+    modelMatrix = Matrix::CreateRotationY(animationAngle) * Matrix::CreateScale(0.01f);
 }
 
 bool ModuleExc5::createRootSignature()
 {
     // 1.- Root parameters
-    CD3DX12_ROOT_PARAMETER rootParameters[3]{};
+    CD3DX12_ROOT_PARAMETER rootParameters[1]{};
 
         // 1.1.- MVP MATRIX as Root Constants
         rootParameters[0].InitAsConstants(mvpConstantCount, 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
 
-        // 1.2.- SRV range
-        CD3DX12_DESCRIPTOR_RANGE srvRange{};
-        srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0); // 1 SRV at t0, space 0
-
-        // 1.3.- Samplers range
-        CD3DX12_DESCRIPTOR_RANGE samplersRange{};
-        samplersRange.Init( D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER , 1, 0); // 1 Sampler at s0, space 0
-
-        // 1.4.- Create the tables
-        rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
-        rootParameters[2].InitAsDescriptorTable(1, &samplersRange, D3D12_SHADER_VISIBILITY_PIXEL);
-
     // 2.- Root Signature
     CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
-    rootSignatureDesc.Init(3, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+    rootSignatureDesc.Init(1, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
     ComPtr<ID3DBlob> blob;
     if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
@@ -185,8 +161,8 @@ bool ModuleExc5::createPSO()
     psoDesc.pRootSignature = rootSignature.Get();
 
     // Read VS and PS
-    auto dataVS = DX::ReadData(L"Exercise4VS.cso");
-    auto dataPS = DX::ReadData(L"Exercise4PS.cso");
+    auto dataVS = DX::ReadData(L"Exercise5VS.cso");
+    auto dataPS = DX::ReadData(L"Exercise5PS.cso");
 
     // Assign them to the PSO
     psoDesc.VS = { dataVS.data(), dataVS.size() };
@@ -206,6 +182,7 @@ bool ModuleExc5::createPSO()
     psoDesc.SampleDesc = { 1, 0 };
     psoDesc.SampleMask = 0xffffffff;
     psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+    psoDesc.RasterizerState.FrontCounterClockwise = TRUE;
     psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
 
     // Depth Stencil parameters

@@ -126,7 +126,7 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
 
     auto numVertices = uint32_t(positionAccessor.count);
 
-    // Funny way of avoiding doing malloc (haha)
+    // Funny way of avoiding doing malloc and free (haha)
     std::vector<Vertex> vertices(numVertices);
     uint8_t* vertexData = (uint8_t*)vertices.data();
 
@@ -147,6 +147,7 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
     vertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
     vertexBufferView.StrideInBytes = sizeof(Vertex);
     vertexBufferView.SizeInBytes = numVertices * sizeof(Vertex);
+    nVertices = numVertices;
 
 
     // ------------------------------------------------------------------------------------ //
@@ -161,6 +162,8 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
     {
         indexBuffer.Reset();
         indexBufferView = {};
+        hasIndeces = false;
+        nIndeces = 0;
         return true;
     }
 
@@ -205,6 +208,8 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
     indexBufferView.BufferLocation = indexBuffer->GetGPUVirtualAddress();
     indexBufferView.Format = (indexElementSize == 4) ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT;
     indexBufferView.SizeInBytes = numIndices * indexElementSize;
+    hasIndeces = true;
+    nIndeces = numIndices;
 
 
     // ------------------------------------------------------------------------------------ //

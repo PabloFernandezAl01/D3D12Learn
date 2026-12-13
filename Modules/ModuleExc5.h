@@ -9,6 +9,8 @@ class D3D12Module;
 class ModuleResources;
 class ModuleShaderDescriptors;
 class DebugDrawPass;
+class Model;
+class Mesh;
 
 class ModuleExc5 : public Module
 {
@@ -26,27 +28,8 @@ public:
     void SetGridVisible(bool visible) { showGrid = visible; }
     bool AreWorldAxesVisible() const { return showWorldAxes; }
     void SetWorldAxesVisible(bool visible) { showWorldAxes = visible; }
-    ModuleSampler::Type GetActiveSampler() const { return activeSampler; }
-    void SetActiveSampler(ModuleSampler::Type type) { activeSampler = type; }
 
 private:
-
-
-    struct Vertex
-    {
-        Vector3 position;
-        Vector2 uv;
-    };
-
-    Vertex vertices[6] =
-    {
-         { Vector3(-1.0f, -1.0f, 0.0f), Vector2(-0.2f, 1.2f) },
-         { Vector3(-1.0f, 1.0f, 0.0f), Vector2(-0.2f, -0.2f) },
-         { Vector3(1.0f, 1.0f, 0.0f), Vector2(1.2f, -0.2f) },
-         { Vector3(-1.0f, -1.0f, 0.0f), Vector2(-0.2f, 1.2f) },
-         { Vector3(1.0f, 1.0f, 0.0f), Vector2(1.2f, -0.2f) },
-         { Vector3(1.0f, -1.0f, 0.0f), Vector2(1.2f, 1.2f) }
-    };
 
     bool createRootSignature();
     bool createPSO();
@@ -67,18 +50,12 @@ private:
     ComPtr<ID3D12RootSignature> rootSignature;
     ComPtr<ID3D12PipelineState> pso;
 
-    // Vertex Buffer
-    ComPtr<ID3D12Resource> vertexBuffer;
-    D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
-
-    // Texture
-    ComPtr<ID3D12Resource> quadTexture;
-    D3D12_GPU_DESCRIPTOR_HANDLE texGPUHandler{};
-    ModuleSampler::Type activeSampler = ModuleSampler::Type::LinearWrap;
+    // Model
+    std::unique_ptr<Model> duckModel;
 
     Camera camera{};
     Matrix modelMatrix{};
 
-    // Quad rotation
+    // Duck rotation
     float animationAngle = 0.f;
 };

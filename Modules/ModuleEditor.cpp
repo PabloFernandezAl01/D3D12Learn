@@ -32,9 +32,13 @@ void ModuleEditor::preRender()
     // Menu
     drawMenu();
 
-    // Assingment
-    if (showAssignment)
-        drawAssignment();
+    // First Assingment
+    //if (showFirstAssignment)
+    //    drawFirstAssignment();
+
+    // Second Assingment
+    if (showSecondAssignment)
+        drawSecondAssignment();
 
     // Console
     if (showConsole)
@@ -71,7 +75,7 @@ void ModuleEditor::drawMenu()
     {
         if (ImGui::BeginMenu("Windows"))
         {
-            ImGui::MenuItem("Assignment", nullptr, &showAssignment);
+            ImGui::MenuItem("Assignment", nullptr, &showFirstAssignment);
             ImGui::MenuItem("Console", nullptr, &showConsole);
             ImGui::MenuItem("FPS Graph", nullptr, &showFPSGraph);
             ImGui::MenuItem("Hardware", nullptr, &showHardwareInfo);
@@ -82,9 +86,9 @@ void ModuleEditor::drawMenu()
     }
 }
 
-void ModuleEditor::drawAssignment()
+void ModuleEditor::drawFirstAssignment()
 {
-    if (ImGui::Begin("Assignment", &showAssignment))
+    /*if (ImGui::Begin("Assignment", &showAssignment))
     {
         const double averageFPS = app->getFrameStatistics().averageFPS;
         if (averageFPS > 0.0)
@@ -130,7 +134,12 @@ void ModuleEditor::drawAssignment()
             ImGui::EndCombo();
         }
     }
-    ImGui::End();
+    ImGui::End();*/
+}
+
+void ModuleEditor::drawSecondAssignment()
+{
+
 }
 
 void ModuleEditor::drawFPSGraph()
