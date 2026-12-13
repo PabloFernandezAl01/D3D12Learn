@@ -1,6 +1,9 @@
 #pragma once
 
 #include <string>
+#include <memory>
+
+class Mesh;
 
 class Model
 {
@@ -12,6 +15,6 @@ public:
 
 private:
 
-
+    std::vector<std::unique_ptr<Mesh>> meshes;
 
 };

@@ -2,8 +2,8 @@
 #include "Model.h"
 #include "Application.h"
 #include "Utils/Logger.h"
-
 #include "Utils/TinyGltfConfig.h"
+#include "Mesh.h"
 
 #include <filesystem>
 
@@ -47,7 +47,21 @@ bool Model::Load(const std::string& filePath)
 		LOG_WARNING(logger, "Loading '%s': %s", filePath.c_str(), warning.c_str());
 
 	// 4.- Fill the model object
+	for (const auto& gltfMesh : model.meshes)
+	{
+		for (const auto& primitive : gltfMesh.primitives)
+		{
+			// Filter out other primitive modes
+			if (primitive.mode != TINYGLTF_MODE_TRIANGLES)
+				continue;
 
+			auto mesh = std::make_unique<Mesh>();
+			if (!mesh->Load(model, primitive))
+				return false;
+
+			meshes.push_back(std::move(mesh));
+		}
+	}
 
 	return result;
 }
