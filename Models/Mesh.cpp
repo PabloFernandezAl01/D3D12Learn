@@ -1,5 +1,7 @@
 #include "Globals.h"
 #include "Mesh.h"
+#include "Application.h"
+#include "Modules/ModuleResources.h"
 #include "Utils/TinyGltfConfig.h"
 
 #include <cstddef>
@@ -49,8 +51,8 @@ namespace
         const auto& buffer = model.buffers[bufferView.buffer];
 
         // 8.- Check that the stride is valid
-            // 8.1 First by checking that is positive
-            // 8.2 Second by checking that is greater than an element size (the opposite would not make sense)
+            // 8.1 Check that the stride is positive
+            // 8.2 Check that the stride is at least the size of one element
         const int byteStride = accessor.ByteStride(bufferView);
         if (byteStride <= 0 || static_cast<std::size_t>(byteStride) < elemSize)
             return false;
@@ -58,8 +60,8 @@ namespace
         const auto sourceStride = static_cast<std::size_t>(byteStride);
 
         // 9.- Check that the view fits in the buffer
-            // 9.1 First by checking that the offset is not larget than the buffer size
-            // 9.2 Then check that the view fits in the bytes remaining after the offset
+            // 9.1 Check that the offset is within the buffer
+            // 9.2 Check that the view fits in the bytes remaining after the offset
         if (bufferView.byteOffset > buffer.data.size() || bufferView.byteLength > buffer.data.size() - bufferView.byteOffset)
             return false;
 
@@ -102,6 +104,12 @@ Mesh::Mesh() {}
 
 bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primitive)
 {
+    const ModuleResources* resources = app ? app->getResources() : nullptr;
+    if (!resources)
+        return false;
+
+    // ----------------------------------- VERTEX BUFFER ----------------------------------- //
+
     // 1.- Get the iterator for the Vertex attributes
     auto itPos = primitive.attributes.find("POSITION");
     if (itPos == primitive.attributes.end()) 
@@ -111,7 +119,7 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
     if (itPos->second < 0 || static_cast<std::size_t>(itPos->second) >= model.accessors.size())
         return false;
 
-    // 3.- Validate the position format and get the vertex count
+    // 3.- Validate the position format
     const auto& positionAccessor = model.accessors[itPos->second];
     if (positionAccessor.type != TINYGLTF_TYPE_VEC3 || positionAccessor.componentType != TINYGLTF_COMPONENT_TYPE_FLOAT)
         return false;
@@ -128,8 +136,78 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
 
     // 5.- Try to load the uv coords in vertexData.texCoord0 (here we are using the second overload of loadAccessorData)
     loadAccessorData(vertexData + offsetof(Vertex, texCoord0), sizeof(Vector2), sizeof(Vertex), numVertices, model, primitive.attributes, "TEXCOORD_0");
+        // TO-DO: Log if there were any errors trying to load the UVs
+
+    // 6.- Upload the vertex data to a DEFAULT buffer heap
+    vertexBuffer = resources->CreateDefaultBuffer(vertices.data(), vertices.size() * sizeof(Vertex));
+    if (!vertexBuffer)
+        return false;
+
+    // 7.- Create the view
+    vertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
+    vertexBufferView.StrideInBytes = sizeof(Vertex);
+    vertexBufferView.SizeInBytes = numVertices * sizeof(Vertex);
 
 
+    // ------------------------------------------------------------------------------------ //
+
+
+    // ----------------------------------- INDEX BUFFER ----------------------------------- //
+
+    const int indicesAccessorIndex = primitive.indices;
+
+    // 1.- If the mesh has no indices treat it as a valid mesh without IBV
+    if (indicesAccessorIndex == -1)
+    {
+        indexBuffer.Reset();
+        indexBufferView = {};
+        return true;
+    }
+
+    // 2.- Validate the index accessor index
+    if (indicesAccessorIndex < 0 || static_cast<std::size_t>(indicesAccessorIndex) >= model.accessors.size())
+        return false;
+
+    const auto& indicesAccessor = model.accessors[indicesAccessorIndex];
+
+    // 3.- Validate the index component type
+    if (indicesAccessor.componentType != TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT &&
+        indicesAccessor.componentType != TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT &&
+        indicesAccessor.componentType != TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE)
+        return false;
+
+    auto indexElementSize = uint32_t(tinygltf::GetComponentSizeInBytes(indicesAccessor.componentType));
+    const auto& numIndices = uint32_t(indicesAccessor.count);
+
+    std::unique_ptr<uint8_t[]> indices(new uint8_t[numIndices * indexElementSize]);
+
+    // 4.- Copy the indices into a tightly packed array
+    if (!loadAccessorData(indices.get(), indexElementSize, indexElementSize, numIndices, model, indicesAccessorIndex))
+        return false;
+
+    // 5.- D3D12 has no 8-bit index format: widen to 16 bits
+    if (indexElementSize == 1) // 1 means 1 byte
+    {
+        std::unique_ptr<uint8_t[]> wide(new uint8_t[numIndices * sizeof(uint16_t)]);
+        for (uint32_t i = 0; i < numIndices; ++i)
+            reinterpret_cast<uint16_t*>(wide.get())[i] = indices[i];
+
+        indices = std::move(wide);
+        indexElementSize = sizeof(uint16_t);
+    }
+
+    // 6.- Upload the indices to a default-heap buffer
+    indexBuffer = resources->CreateDefaultBuffer(indices.get(), numIndices * static_cast<size_t>(indexElementSize));
+    if (!indexBuffer)
+        return false;
+
+    // 7.- Fill the index buffer view
+    indexBufferView.BufferLocation = indexBuffer->GetGPUVirtualAddress();
+    indexBufferView.Format = (indexElementSize == 4) ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT;
+    indexBufferView.SizeInBytes = numIndices * indexElementSize;
+
+
+    // ------------------------------------------------------------------------------------ //
 
     return true;
 }
