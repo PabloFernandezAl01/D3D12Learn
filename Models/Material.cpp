@@ -15,7 +15,7 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 		return false;
 
 	// 1.- Store the color (from std::vector<double> to SimpleMath::Vector4)
-	baseColorFactor = Vector4
+	data.baseColorFactor = Vector4
 	(
 		float(material.baseColorFactor[0]), // R
 		float(material.baseColorFactor[1]), // G
@@ -25,9 +25,7 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 
 	// 2.- Create a texture resource from the uri in model.images[model.textures[material.baseColorTexture.index]]
 	const int textureIndex = material.baseColorTexture.index;
-	hasTexture = textureIndex != -1;
-
-	if (hasTexture)
+	if (textureIndex != -1)
 	{
 		// 2.1 Validate the texture index is in a valid range
 		if (textureIndex < 0 || static_cast<std::size_t>(textureIndex) >= model.textures.size())
@@ -51,5 +49,14 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 		}
 	}
 
-	return true;
+	data.hasColourTexture = HasTexture();
+
+	// 3.- Create a 256 bytes size buffer and copy our material data into it
+	std::byte uploadData[D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT]{};
+	std::memcpy(uploadData, &data, sizeof(data));
+
+	// 4.- Create the constant buffer with our material information
+	cBuffer = resources->CreateDefaultBuffer(uploadData, sizeof(uploadData));
+
+	return cBuffer != nullptr;
 }

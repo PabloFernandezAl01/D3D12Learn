@@ -17,6 +17,8 @@ public:
     UINT CreateSRV(ID3D12Resource* texture);
     UINT AllocateDescriptor();
 
+    UINT CreateNullTexture2DSRV();
+
     inline ID3D12DescriptorHeap* GetHeap() { return mShaderVisibleHeap.Get(); }
 
     inline D3D12_CPU_DESCRIPTOR_HANDLE GetCPUHandle(UINT slot) const

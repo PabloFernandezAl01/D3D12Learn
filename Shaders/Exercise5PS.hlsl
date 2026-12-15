@@ -1,4 +1,13 @@
-float4 main() : SV_TARGET
+cbuffer Material : register(b1)
 {
-    return float4(1.0f, 1.0f, 0.0f, 1.0f);
+    float4 colour;
+    bool hasColourTex;
+};
+
+Texture2D colourTex : register(t0);
+SamplerState colourSamp : register(s0);
+
+float4 main(float2 coord : TEXCOORD) : SV_TARGET
+{
+    return hasColourTex ? colourTex.Sample(colourSamp, coord) * colour : colour;
 }
