@@ -98,12 +98,12 @@ void ModuleExc5::render()
         // 7.- SET VERTEX AND INDEX BUFFERS
         commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
 
-        if (mesh->HasIndeces())
-            commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
-
         // 8.- DRAW CALL
         if (mesh->HasIndeces())
+        {
+            commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
             commandList->DrawIndexedInstanced(mesh->GetNumIndices(), 1, 0, 0, 0);
+        }
         else
             commandList->DrawInstanced(mesh->GetNumVertices(), 1, 0, 0);
     }

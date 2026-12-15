@@ -4,10 +4,12 @@
 #include "Utils/Logger.h"
 #include "Utils/TinyGltfConfig.h"
 #include "Mesh.h"
+#include "Material.h"
 
 #include <filesystem>
 
 Model::Model() {}
+Model::~Model() = default;
 
 bool Model::Load(const std::string& filePath)
 {
@@ -61,6 +63,17 @@ bool Model::Load(const std::string& filePath)
 
 			meshes.push_back(std::move(mesh));
 		}
+	}
+
+	// 5.- Store the information for all the materials associated with this model
+	const auto modelDirectory = std::filesystem::path(filePath).parent_path();
+	for (const auto& gltfMaterial : model.materials)
+	{
+		auto material = std::make_unique<Material>();
+		if (!material->Load(model, gltfMaterial.pbrMetallicRoughness, modelDirectory))
+			return false;
+
+		materials.push_back(std::move(material));
 	}
 
 	return result;

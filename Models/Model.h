@@ -2,14 +2,17 @@
 
 #include <string>
 #include <memory>
+#include <vector>
 
 class Mesh;
+class Material;
 
 class Model
 {
 public:
 
     Model();
+    ~Model();
 
     bool Load(const std::string& filePath);
 
@@ -18,5 +21,6 @@ public:
 private:
 
     std::vector<std::unique_ptr<Mesh>> meshes;
+    std::vector<std::unique_ptr<Material>> materials;
 
 };

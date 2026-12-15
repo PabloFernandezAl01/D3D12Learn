@@ -36,4 +36,6 @@ private:
     bool hasIndeces = true;
     int nIndeces = 0;
 
+    int materialIndex = -1;
+
 };

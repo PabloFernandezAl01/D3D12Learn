@@ -108,6 +108,8 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
     if (!resources)
         return false;
 
+    this->materialIndex = primitive.material;
+
     // ----------------------------------- VERTEX BUFFER ----------------------------------- //
 
     // 1.- Get the iterator for the Vertex attributes
