@@ -62,7 +62,7 @@ bool Model::Load(const std::string& filePath)
 				return false;
 
 			auto mesh = std::make_unique<Mesh>();
-			if (!mesh->Load(model, primitive))
+			if (!mesh->Load(model, primitive, gltfMesh.name))
 				return false;
 
 			meshes.push_back(std::move(mesh));

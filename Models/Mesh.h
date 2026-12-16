@@ -2,6 +2,8 @@
 
 #include "Utils/TinyGltfConfig.h"
 
+#include <string>
+
 class Mesh
 {
 public:
@@ -14,7 +16,8 @@ public:
 
    Mesh();
 
-   bool Load(const tinygltf::Model& model, const tinygltf::Primitive& primitive);
+   bool Load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::string& name);
+   const std::string& GetName() const { return name; }
 
    inline const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView() const { return vertexBufferView; }
    inline const D3D12_INDEX_BUFFER_VIEW& GetIndexBufferView() const { return indexBufferView; }
@@ -25,6 +28,8 @@ public:
    inline int GetMaterialIndex() const { return materialIndex; }
 
 private:
+
+    std::string name;
 
     ComPtr<ID3D12Resource> vertexBuffer;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};

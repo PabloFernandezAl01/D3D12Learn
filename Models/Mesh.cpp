@@ -102,13 +102,14 @@ namespace
 
 Mesh::Mesh() {}
 
-bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primitive)
+bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::string& name)
 {
     const ModuleResources* resources = app ? app->getResources() : nullptr;
     if (!resources)
         return false;
 
-    this->materialIndex = primitive.material;
+    this->name = name;
+    materialIndex = primitive.material;
 
     // ----------------------------------- VERTEX BUFFER ----------------------------------- //
 

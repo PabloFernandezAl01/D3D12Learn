@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Math/SimpleMath.h"
+
 #include <string>
 #include <memory>
 #include <vector>
@@ -18,6 +20,9 @@ public:
 
     inline const std::vector<std::unique_ptr<Mesh>>& GetMeshes() const { return meshes; }
     inline const std::vector<std::unique_ptr<Material>>& GetMaterials() const { return materials; }
+
+    const Matrix& GetModelMatrix() const { return modelMatrix; }
+    void SetModelMatrix(const Matrix& matrix) { modelMatrix = matrix; }
 
 private:
 

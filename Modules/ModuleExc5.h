@@ -4,6 +4,9 @@
 #include "ModuleSampler.h"
 #include "Math/SimpleMath.h"
 #include "Utils/Camera.h"
+#include "ImGuizmo.h"
+
+#include <array>
 
 class D3D12Module;
 class ModuleResources;
@@ -34,11 +37,16 @@ private:
     bool createRootSignature();
     bool createPSO();
     void drawEditorPanel();
+    void updateModelMatrix();
+
+    Camera camera{};
 
     // Debug Draw
     std::unique_ptr<DebugDrawPass> debugDraw;
     bool showGrid = true;
     bool showWorldAxes = true;
+    bool showGizmo = true;
+    ImGuizmo::OPERATION gizmoOperation = ImGuizmo::TRANSLATE;
 
     // Members from D3D12Module
     const D3D12Module* d3d12;
@@ -54,9 +62,9 @@ private:
     // Model
     std::unique_ptr<Model> duckModel;
 
-    Camera camera{};
-    Matrix modelMatrix{};
-
-    // Duck rotation
-    float animationAngle = 0.f;
+    // Transform component
+    static constexpr std::array<float, 3> initialScale{0.01f, 0.01f, 0.01f};
+    std::array<float, 3> translation{};
+    std::array<float, 3> rotationDegrees{};
+    std::array<float, 3> scale = initialScale;
 };

@@ -15,6 +15,9 @@
 
 FirstAssignment_BraveEngine/
 
+# Local project notes
+/Docs/
+
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 

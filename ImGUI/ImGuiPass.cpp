@@ -4,6 +4,7 @@
 #include "Application.h"
 
 #include "imgui.h"
+#include "ImGuizmo.h"
 #include "backends/imgui_impl_win32.h"
 #include "backends/imgui_impl_dx12.h"
 
@@ -84,6 +85,7 @@ void ImGuiPass::startFrame()
     ImGui_ImplWin32_NewFrame();
 
     ImGui::NewFrame();
+    ImGuizmo::BeginFrame();
 }
 
 void ImGuiPass::record(ID3D12GraphicsCommandList* commandList)

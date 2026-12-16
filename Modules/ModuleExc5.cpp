@@ -11,11 +11,13 @@
 #include "Models/Mesh.h"
 #include "Models/Material.h"
 
+#include <cfloat>
 #include <cmath>
 
 namespace
 {
     constexpr UINT mvpConstantCount = sizeof(Matrix) / sizeof(UINT32);
+    constexpr char duckModelPath[] = "Assets/Models/Duck/Duck.gltf";
 }
 
 ModuleExc5::ModuleExc5(const D3D12Module* d3d12, const ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors, ModuleSampler* samplers) :
@@ -42,15 +44,15 @@ bool ModuleExc5::init()
 
     // 3.- Load the duck model
     duckModel = std::make_unique<Model>();
-    if (!duckModel->Load("Assets/Models/Duck/Duck.gltf"))
+    if (!duckModel->Load(duckModelPath))
         return false;
 
-    modelMatrix = Matrix::CreateScale(0.01f);
+    updateModelMatrix();
 
-    // 7.- Init camera
+    // 4.- Init camera
     camera.LookAt(Vector3(0.f, 3.f, 10.f), Vector3::Zero, Vector3::Up);
 
-    // 8.- Init Debug Draw
+    // 5.- Init Debug Draw
     debugDraw = std::make_unique<DebugDrawPass>(device, d3d12->getCommandQueue());
 
     app->GetModuleEditor()->RegisterWindow("Assignment 2", [this]
@@ -63,8 +65,107 @@ bool ModuleExc5::init()
 
 void ModuleExc5::drawEditorPanel()
 {
-    ImGui::Checkbox("Show Grid", &showGrid);
-    ImGui::Checkbox("Show World Axes", &showWorldAxes);
+    if (!ImGui::CollapsingHeader("Geometry Viewer Options", ImGuiTreeNodeFlags_DefaultOpen))
+        return;
+
+    ImGui::Checkbox("Show grid", &showGrid);
+    ImGui::Checkbox("Show axis", &showWorldAxes);
+    ImGui::Checkbox("Show gizmo", &showGizmo);
+
+    // ------------------------------ MODEL & MESH INFORMATION ------------------------------ //
+    const auto& meshes = duckModel->GetMeshes();
+    ImGui::TextWrapped("Model loaded: %s (%zu meshes, %zu materials)", duckModelPath, meshes.size(), duckModel->GetMaterials().size());
+
+    for (const auto& mesh : meshes)
+    {
+        const int vertexCount = mesh->GetNumVertices();
+        const int triangleCount = (mesh->HasIndeces() ? mesh->GetNumIndices() : vertexCount) / 3;
+        const char* meshName = mesh->GetName().empty() ? "Unnamed mesh" : mesh->GetName().c_str();
+        ImGui::TextWrapped("%s: %d vertices, %d triangles", meshName, vertexCount, triangleCount);
+    }
+    // ------------------------------------------------------------------------------------- //
+
+
+
+    // -------------------- IMGUI CODE FOR POSITION, ROTATION, SCALE FIELDS ---------------- //
+    ImGui::Separator();
+    if (ImGui::RadioButton("Translate", gizmoOperation == ImGuizmo::TRANSLATE))
+        gizmoOperation = ImGuizmo::TRANSLATE;
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Rotate", gizmoOperation == ImGuizmo::ROTATE))
+        gizmoOperation = ImGuizmo::ROTATE;
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Scale", gizmoOperation == ImGuizmo::SCALE))
+        gizmoOperation = ImGuizmo::SCALE;
+    // ------------------------------------------------------------------------------------- //
+
+
+
+    // ----------------------------- HANDLING VALUES DRAGGING ----------------------------- //
+    bool translationChanged = ImGui::DragFloat3("##Translation", translation.data(), 0.01f);
+    ImGui::SameLine();
+    if (ImGui::ArrowButton("##ResetTranslation", ImGuiDir_Left))
+    {
+        translation = {};
+        translationChanged = true;
+    }
+    ImGui::SetItemTooltip("Reset position");
+    ImGui::SameLine();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("Translation");
+
+    bool rotationChanged = ImGui::DragFloat3("##Rotation", rotationDegrees.data(), 0.5f);
+    ImGui::SameLine();
+    if (ImGui::ArrowButton("##ResetRotation", ImGuiDir_Left))
+    {
+        rotationDegrees = {};
+        rotationChanged = true;
+    }
+    ImGui::SetItemTooltip("Reset rotation");
+    ImGui::SameLine();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("Rotation");
+
+    constexpr float minimumScale = 0.001f;
+    bool scaleChanged = ImGui::DragFloat3("##Scale", scale.data(), 0.001f, minimumScale, FLT_MAX, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SameLine();
+    if (ImGui::ArrowButton("##ResetScale", ImGuiDir_Left))
+    {
+        scale = initialScale;
+        scaleChanged = true;
+    }
+    ImGui::SetItemTooltip("Reset scale");
+    ImGui::SameLine();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("Scale");
+
+    if (translationChanged || rotationChanged || scaleChanged)
+        updateModelMatrix();
+    // ------------------------------------------------------------------------------------- //
+
+
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    if (!showGizmo || viewport->Size.x <= 0.0f || viewport->Size.y <= 0.0f)
+        return;
+
+    Matrix matrix = duckModel->GetModelMatrix();
+    const Matrix view = camera.GetViewMatrix();
+    const Matrix projection = camera.GetProjectionMatrix();
+    const Vector3 origin = matrix.Translation();
+    const XMVECTOR clipPosition = XMVector4Transform(XMVectorSet(origin.x, origin.y, origin.z, 1.0f), view * projection);
+
+    // The bundled gizmo assumes its origin is past the near plane.
+    if (XMVectorGetZ(clipPosition) < 0.001f && !ImGuizmo::IsUsing())
+        return;
+
+    ImGuizmo::SetRect(viewport->Pos.x, viewport->Pos.y, viewport->Size.x, viewport->Size.y);
+    ImGuizmo::Enable(!ImGui::GetIO().KeyAlt);
+
+    if (ImGuizmo::Manipulate(&view._11, &projection._11, gizmoOperation, ImGuizmo::LOCAL, &matrix._11))
+    {
+        ImGuizmo::DecomposeMatrixToComponents(&matrix._11, translation.data(), rotationDegrees.data(), scale.data());
+        duckModel->SetModelMatrix(matrix);
+    }
 }
 
 void ModuleExc5::render()
@@ -91,7 +192,7 @@ void ModuleExc5::render()
         const Matrix projectionMatrix = camera.GetProjectionMatrix();
 
         // 4.3.- TRANSPOSE to ensure column-major memory compatibility with HLSL
-        const Matrix mvp = (modelMatrix * viewMatrix * projectionMatrix).Transpose();
+        const Matrix mvp = (duckModel->GetModelMatrix() * viewMatrix * projectionMatrix).Transpose();
         commandList->SetGraphicsRoot32BitConstants(0, mvpConstantCount, &mvp, 0);
 
     // 5.- VIEWPORT & SCISSOR
@@ -162,17 +263,25 @@ void ModuleExc5::render()
     debugDraw->record(commandList, static_cast<uint32_t>(winWidth), static_cast<uint32_t>(winHeight), viewMatrix, projectionMatrix);
 }
 
+void ModuleExc5::update(float dt)
+{
+    if (showGizmo && ImGuizmo::IsUsing() && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+        return;
+
+    rotationDegrees[1] = std::fmod(rotationDegrees[1] + 360.0f * dt / 6.0f, 360.0f);
+    updateModelMatrix();
+}
+
+void ModuleExc5::updateModelMatrix()
+{
+    Matrix matrix;
+    ImGuizmo::RecomposeMatrixFromComponents(translation.data(), rotationDegrees.data(), scale.data(), &matrix._11);
+    duckModel->SetModelMatrix(matrix);
+}
+
 void ModuleExc5::updateUnscaled(float dt)
 {
     camera.update(dt);
-}
-
-void ModuleExc5::update(float dt)
-{
-    // Simple rotation animation to showcase the GameTimer features
-    constexpr float rotationDuration = 6.f;
-    animationAngle = std::fmod(animationAngle + XM_2PI * (dt / rotationDuration), XM_2PI);
-    modelMatrix = Matrix::CreateRotationY(animationAngle) * Matrix::CreateScale(0.01f);
 }
 
 bool ModuleExc5::createRootSignature()
