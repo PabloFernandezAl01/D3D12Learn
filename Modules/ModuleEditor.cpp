@@ -2,7 +2,6 @@
 #include "ModuleEditor.h"
 #include "ImGUI/ImGuiPass.h"
 #include "Modules/D3D12Module.h"
-#include "ModuleExc5.h"
 #include "Application.h"
 #include "Utils/Logger.h"
 
@@ -11,8 +10,8 @@
 #include <cstdio>
 #include <utility>
 
-ModuleEditor::ModuleEditor(D3D12Module* d3d12, HWND hWnd, ModuleExc5* assignment)
-    : hWnd(hWnd), d3d12(d3d12), moduleExc5(assignment), logger(nullptr)
+ModuleEditor::ModuleEditor(D3D12Module* d3d12, HWND hWnd)
+    : hWnd(hWnd), d3d12(d3d12), logger(nullptr)
 {
 }
 
@@ -25,6 +24,15 @@ bool ModuleEditor::init()
     return true;
 }
 
+void ModuleEditor::RegisterWindow(std::string title, std::function<void()> drawContents)
+{
+    const auto window = std::ranges::find(windows, title, &EditorWindow::title);
+    if (window != windows.end())
+        window->drawContents = std::move(drawContents);
+    else
+        windows.push_back({std::move(title), std::move(drawContents)});
+}
+
 void ModuleEditor::preRender()
 {
     imGuiPass->startFrame();
@@ -32,13 +40,15 @@ void ModuleEditor::preRender()
     // Menu
     drawMenu();
 
-    // First Assingment
-    //if (showFirstAssignment)
-    //    drawFirstAssignment();
+    for (auto& window : windows)
+    {
+        if (!window.visible)
+            continue;
 
-    // Second Assingment
-    if (showSecondAssignment)
-        drawSecondAssignment();
+        if (ImGui::Begin(window.title.c_str(), &window.visible))
+            window.drawContents();
+        ImGui::End();
+    }
 
     // Console
     if (showConsole)
@@ -75,7 +85,8 @@ void ModuleEditor::drawMenu()
     {
         if (ImGui::BeginMenu("Windows"))
         {
-            ImGui::MenuItem("Assignment", nullptr, &showFirstAssignment);
+            for (auto& window : windows)
+                ImGui::MenuItem(window.title.c_str(), nullptr, &window.visible);
             ImGui::MenuItem("Console", nullptr, &showConsole);
             ImGui::MenuItem("FPS Graph", nullptr, &showFPSGraph);
             ImGui::MenuItem("Hardware", nullptr, &showHardwareInfo);
@@ -84,62 +95,6 @@ void ModuleEditor::drawMenu()
 
         ImGui::EndMainMenuBar();
     }
-}
-
-void ModuleEditor::drawFirstAssignment()
-{
-    /*if (ImGui::Begin("Assignment", &showAssignment))
-    {
-        const double averageFPS = app->getFrameStatistics().averageFPS;
-        if (averageFPS > 0.0)
-            ImGui::Text("Average FPS: %.1f", averageFPS);
-        else
-            ImGui::TextUnformatted("Average FPS: --");
-        ImGui::Separator();
-
-        bool showGrid = moduleExc5->IsGridVisible();
-        if (ImGui::Checkbox("Show Grid", &showGrid))
-            moduleExc5->SetGridVisible(showGrid);
-
-        bool showWorldAxes = moduleExc5->AreWorldAxesVisible();
-        if (ImGui::Checkbox("Show World Axes", &showWorldAxes))
-            moduleExc5->SetWorldAxesVisible(showWorldAxes);
-
-        using SamplerType = ModuleSampler::Type;
-        struct SamplerOption
-        {
-            SamplerType type;
-            const char* label;
-        };
-        constexpr SamplerOption options[] = {
-            { SamplerType::LinearWrap, "Wrap with Bilinear filtering" },
-            { SamplerType::LinearClamp, "Clamp with Bilinear filtering" },
-            { SamplerType::PointWrap, "Wrap with Point filtering" },
-            { SamplerType::PointClamp, "Clamp with Point filtering" }
-        };
-
-        const SamplerType activeSampler = moduleExc5->GetActiveSampler();
-        const auto activeOption = std::ranges::find(options, activeSampler, &SamplerOption::type);
-        const char* preview = activeOption != std::end(options) ? activeOption->label : "";
-        if (ImGui::BeginCombo("Sampler", preview))
-        {
-            for (const SamplerOption& option : options)
-            {
-                const bool selected = option.type == activeSampler;
-                if (ImGui::Selectable(option.label, selected))
-                    moduleExc5->SetActiveSampler(option.type);
-                if (selected)
-                    ImGui::SetItemDefaultFocus();
-            }
-            ImGui::EndCombo();
-        }
-    }
-    ImGui::End();*/
-}
-
-void ModuleEditor::drawSecondAssignment()
-{
-
 }
 
 void ModuleEditor::drawFPSGraph()

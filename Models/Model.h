@@ -24,4 +24,6 @@ private:
     std::vector<std::unique_ptr<Mesh>> meshes;
     std::vector<std::unique_ptr<Material>> materials;
 
+    Matrix modelMatrix{};
+
 };

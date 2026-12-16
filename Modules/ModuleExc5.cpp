@@ -1,6 +1,8 @@
 #include "Globals.h"
 #include "ModuleExc5.h"
+#include "Application.h"
 #include "D3D12Module.h"
+#include "ModuleEditor.h"
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleShaderDescriptors.h"
@@ -51,7 +53,18 @@ bool ModuleExc5::init()
     // 8.- Init Debug Draw
     debugDraw = std::make_unique<DebugDrawPass>(device, d3d12->getCommandQueue());
 
+    app->GetModuleEditor()->RegisterWindow("Assignment 2", [this]
+    {
+        drawEditorPanel();
+    });
+
     return true;
+}
+
+void ModuleExc5::drawEditorPanel()
+{
+    ImGui::Checkbox("Show Grid", &showGrid);
+    ImGui::Checkbox("Show World Axes", &showWorldAxes);
 }
 
 void ModuleExc5::render()
@@ -98,9 +111,14 @@ void ModuleExc5::render()
     ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->GetHeap(), samplers->GetHeap() };
     commandList->SetDescriptorHeaps(2, descriptorHeaps);
 
+
+
+    // ------------------------------ MODEL RENDERING ------------------------------ //
+
     for (const auto& mesh : duckModel->GetMeshes())
     {
-        // 8.- OBTAIN THE CBUFFER GPU ADDRESS OF THE MATERIAL ASSOCIATED WITH THIS MESH
+        // 8.- CONFIGURE THE MATERIAL
+        
             // 8.1 GET THE MATERIAL OF THE MESH
             const auto& material = duckModel->GetMaterials()[mesh->GetMaterialIndex()];
 
@@ -116,18 +134,23 @@ void ModuleExc5::render()
             // 8.5.- BIND SAMPLERS TABLE
             commandList->SetGraphicsRootDescriptorTable(3, samplers->GetGPUHandle(material.get()->GetActiveSampler()));
 
-        // 9.- SET VERTEX AND INDEX BUFFERS
+        // 9.- SET VERTEX BUFFER
         commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
 
         // 10.- DRAW CALL
         if (mesh->HasIndeces())
         {
+            // 10.1.- SET INDEX BUFFER
             commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
             commandList->DrawIndexedInstanced(mesh->GetNumIndices(), 1, 0, 0, 0);
         }
         else
             commandList->DrawInstanced(mesh->GetNumVertices(), 1, 0, 0);
     }
+
+    // ---------------------------------------------------------------------------- //
+
+
 
     // 11.- DEBUG DRAW CALLS
     if (showGrid)

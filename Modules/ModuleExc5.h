@@ -33,6 +33,7 @@ private:
 
     bool createRootSignature();
     bool createPSO();
+    void drawEditorPanel();
 
     // Debug Draw
     std::unique_ptr<DebugDrawPass> debugDraw;

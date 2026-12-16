@@ -18,6 +18,8 @@ class ModuleResources;
 class ModuleShaderDescriptors;
 class ModuleSampler;
 class ModuleEditor;
+class ModuleExc4;
+class ModuleExc5;
 class Logger;
 
 class Application
@@ -48,6 +50,7 @@ public:
     ModuleShaderDescriptors* getShaderDescriptors() const { return shaderDescriptors; }
     ModuleInput* getInput() { return input; }
     Logger* getLogger() { return logger.get(); }
+    ModuleEditor* GetModuleEditor() const { return editor; }
 
     const std::string& getEngineName() const { return engineName; }
 

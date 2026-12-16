@@ -1,12 +1,16 @@
 #include "Globals.h"
 #include "ModuleExc4.h"
+#include "Application.h"
 #include "D3D12Module.h"
+#include "ModuleEditor.h"
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleShaderDescriptors.h"
 #include "Utils/DebugDrawPass.h"
 
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace
 {
@@ -61,7 +65,54 @@ bool ModuleExc4::init()
     // 8.- Init Debug Draw
     debugDraw = std::make_unique<DebugDrawPass>(device, d3d12->getCommandQueue());
 
+    app->GetModuleEditor()->RegisterWindow("Assignment 1", [this]
+    {
+         drawEditorPanel();
+    });
+
     return true;
+}
+
+void ModuleExc4::drawEditorPanel()
+{
+    const double averageFPS = app->getFrameStatistics().averageFPS;
+    if (averageFPS > 0.0)
+        ImGui::Text("Average FPS: %.1f", averageFPS);
+    else
+        ImGui::TextUnformatted("Average FPS: --");
+    ImGui::Separator();
+
+    ImGui::Checkbox("Show Grid", &showGrid);
+    ImGui::Checkbox("Show World Axes", &showWorldAxes);
+
+    struct SamplerOption
+    {
+        ModuleSampler::Type type;
+        const char* label;
+    };
+
+    constexpr SamplerOption options[] = {
+        { ModuleSampler::Type::LinearWrap, "Wrap with Bilinear filtering" },
+        { ModuleSampler::Type::LinearClamp, "Clamp with Bilinear filtering" },
+        { ModuleSampler::Type::PointWrap, "Wrap with Point filtering" },
+        { ModuleSampler::Type::PointClamp, "Clamp with Point filtering" }
+    };
+
+    const auto activeOption = std::ranges::find(options, activeSampler, &SamplerOption::type);
+    const char* preview = activeOption != std::end(options) ? activeOption->label : "";
+
+    if (ImGui::BeginCombo("Sampler", preview))
+    {
+        for (const SamplerOption& option : options)
+        {
+            const bool selected = option.type == activeSampler;
+            if (ImGui::Selectable(option.label, selected))
+                activeSampler = option.type;
+            if (selected)
+                ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
 }
 
 void ModuleExc4::render()
