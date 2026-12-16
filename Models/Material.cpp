@@ -1,6 +1,7 @@
 #include "Globals.h"
 #include "Material.h"
 #include "Modules/ModuleResources.h"
+#include "Modules/ModuleShaderDescriptors.h"
 #include "Application.h"
 
 #include <cstddef>
@@ -12,6 +13,10 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 {
 	const ModuleResources* resources = app ? app->getResources() : nullptr;
 	if (!resources)
+		return false;
+
+	ModuleShaderDescriptors* shaderDescriptors = app ? app->getShaderDescriptors() : nullptr;
+	if (!shaderDescriptors)
 		return false;
 
 	// 1.- Store the color (from std::vector<double> to SimpleMath::Vector4)
@@ -34,7 +39,7 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 		const tinygltf::Texture& texture = model.textures[textureIndex];
 		const int imageIndex = texture.source;
 
-		// 2.2 Valid the image index is in a valid range
+		// 2.2 Validate the image index is in a valid range
 		if (imageIndex < 0 || static_cast<std::size_t>(imageIndex) >= model.images.size())
 			return false;
 
@@ -44,9 +49,26 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 			const auto texturePath = modelDirectory / image.uri;
 			baseColorTex = resources->CreateTextureFromFile(texturePath.wstring());
 
-			if (!baseColorTex)
-				return false;
+			if (baseColorTex)
+			{
+				// 2.3 Create the SRV from the texture and store it's GPU handler
+				UINT textureHeapSlot = shaderDescriptors->CreateSRV(baseColorTex.Get());
+				if (textureHeapSlot == UINT_MAX)
+					return false;
+
+				texGPUHandler = shaderDescriptors->GetGPUHandle(textureHeapSlot);
+			}
 		}
+	}
+
+	if (!HasTexture())
+	{
+		// 2.4 When there is not texture associated with the material, create a null SRV
+		UINT textureHeapSlot = shaderDescriptors->CreateNullTexture2DSRV();
+		if (textureHeapSlot == UINT_MAX)
+			return false;
+
+		texGPUHandler = shaderDescriptors->GetGPUHandle(textureHeapSlot);
 	}
 
 	data.hasColourTexture = HasTexture();
@@ -59,4 +81,9 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 	cBuffer = resources->CreateDefaultBuffer(uploadData, sizeof(uploadData));
 
 	return cBuffer != nullptr;
+}
+
+D3D12_GPU_VIRTUAL_ADDRESS Material::GetCBufferGPUVirtualAddress() const
+{
+	return cBuffer->GetGPUVirtualAddress();
 }

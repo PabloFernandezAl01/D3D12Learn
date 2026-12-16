@@ -7,6 +7,7 @@
 #include "Utils/DebugDrawPass.h"
 #include "Models/Model.h"
 #include "Models/Mesh.h"
+#include "Models/Material.h"
 
 #include <cmath>
 
@@ -93,12 +94,32 @@ void ModuleExc5::render()
     // 6.- PRIMITIVE TOPOLOGY
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
+    // 7.- SET DESCRIPTOR HEAPS (SAMPLERS HEAP AND SRV HEAP)
+    ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->GetHeap(), samplers->GetHeap() };
+    commandList->SetDescriptorHeaps(2, descriptorHeaps);
+
     for (const auto& mesh : duckModel->GetMeshes())
     {
-        // 7.- SET VERTEX AND INDEX BUFFERS
+        // 8.- OBTAIN THE CBUFFER GPU ADDRESS OF THE MATERIAL ASSOCIATED WITH THIS MESH
+            // 8.1 GET THE MATERIAL OF THE MESH
+            const auto& material = duckModel->GetMaterials()[mesh->GetMaterialIndex()];
+
+            // 8.2 OBTAIN THE GPU ADDRESS
+            const auto& gpuVirtualAddress = material.get()->GetCBufferGPUVirtualAddress();
+
+            // 8.3 LINK IT WITH THE ROOT PARAMETER
+            commandList->SetGraphicsRootConstantBufferView(1, gpuVirtualAddress);
+
+            // 8.4.- BIND SRV TABLE
+            commandList->SetGraphicsRootDescriptorTable(2, material.get()->GetTextureGPUHandler());
+
+            // 8.5.- BIND SAMPLERS TABLE
+            commandList->SetGraphicsRootDescriptorTable(3, samplers->GetGPUHandle(material.get()->GetActiveSampler()));
+
+        // 9.- SET VERTEX AND INDEX BUFFERS
         commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
 
-        // 8.- DRAW CALL
+        // 10.- DRAW CALL
         if (mesh->HasIndeces())
         {
             commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
@@ -108,7 +129,7 @@ void ModuleExc5::render()
             commandList->DrawInstanced(mesh->GetNumVertices(), 1, 0, 0);
     }
 
-    // 9.- DEBUG DRAW CALLS
+    // 11.- DEBUG DRAW CALLS
     if (showGrid)
         dd::xzSquareGrid(-10.f, 10.f, 0.f, 1.f, dd::colors::LightGray);
 
@@ -134,14 +155,30 @@ void ModuleExc5::update(float dt)
 bool ModuleExc5::createRootSignature()
 {
     // 1.- Root parameters
-    CD3DX12_ROOT_PARAMETER rootParameters[1]{};
+    const int nParameters = 4;
+    CD3DX12_ROOT_PARAMETER rootParameters[nParameters]{};
 
         // 1.1.- MVP MATRIX as Root Constants
         rootParameters[0].InitAsConstants(mvpConstantCount, 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
 
+        // 1.2.- MATERIAL CBUFFER
+        rootParameters[1].InitAsConstantBufferView(1, 0, D3D12_SHADER_VISIBILITY_PIXEL);
+
+        // 1.3.- SRV range
+        CD3DX12_DESCRIPTOR_RANGE srvRange{};
+        srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0); // 1 SRV at t0, space 0
+
+        // 1.4.- Samplers range
+        CD3DX12_DESCRIPTOR_RANGE samplersRange{};
+        samplersRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0); // 1 Sampler at s0, space 0
+
+        // 1.5.- Create the tables
+        rootParameters[2].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
+        rootParameters[3].InitAsDescriptorTable(1, &samplersRange, D3D12_SHADER_VISIBILITY_PIXEL);
+
     // 2.- Root Signature
     CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
-    rootSignatureDesc.Init(1, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+    rootSignatureDesc.Init(nParameters, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
     ComPtr<ID3DBlob> blob;
     if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))

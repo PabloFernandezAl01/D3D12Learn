@@ -22,6 +22,7 @@ public:
    inline int GetNumIndices() const { return nIndeces; }
 
    inline bool HasIndeces() const { return hasIndeces; }
+   inline int GetMaterialIndex() const { return materialIndex; }
 
 private:
 

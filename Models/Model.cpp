@@ -57,6 +57,10 @@ bool Model::Load(const std::string& filePath)
 			if (primitive.mode != TINYGLTF_MODE_TRIANGLES)
 				continue;
 
+			// Meshes without materials are not allowed
+			if (primitive.material < 0 || static_cast<std::size_t>(primitive.material) >= model.materials.size())
+				return false;
+
 			auto mesh = std::make_unique<Mesh>();
 			if (!mesh->Load(model, primitive))
 				return false;

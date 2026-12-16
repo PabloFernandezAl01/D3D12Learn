@@ -45,6 +45,7 @@ public:
 
     D3D12Module* getD3D12() { return d3d12; }
     ModuleResources* getResources() const { return resources; }
+    ModuleShaderDescriptors* getShaderDescriptors() const { return shaderDescriptors; }
     ModuleInput* getInput() { return input; }
     Logger* getLogger() { return logger.get(); }
 

@@ -2,6 +2,7 @@
 
 #include "Math/SimpleMath.h"
 #include "Utils/TinyGltfConfig.h"
+#include "Modules/ModuleSampler.h"
 
 #include <filesystem>
 
@@ -28,10 +29,20 @@ public:
     // 2.- It has but if failed to load so return false and the shader won't try use it
     inline bool HasTexture() const { return baseColorTex != nullptr; }
 
+    D3D12_GPU_VIRTUAL_ADDRESS GetCBufferGPUVirtualAddress() const;
+
+    inline D3D12_GPU_DESCRIPTOR_HANDLE GetTextureGPUHandler() const { return texGPUHandler; }
+
+    inline const ModuleSampler::Type& GetActiveSampler() const { return activeSampler; }
+
 private:
 
     MaterialData data{};
-    ComPtr<ID3D12Resource> baseColorTex;
 
     ComPtr<ID3D12Resource> cBuffer{};
+
+    // Texture
+    ComPtr<ID3D12Resource> baseColorTex;
+    D3D12_GPU_DESCRIPTOR_HANDLE texGPUHandler{};
+    ModuleSampler::Type activeSampler = ModuleSampler::Type::LinearWrap;
 };
