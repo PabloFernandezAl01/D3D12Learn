@@ -6,15 +6,24 @@
 <title>Direct3D 12 · Del buffer al píxel</title>
 <style>
   :root {
-    color-scheme: light;
-    --paper: #fffdf8;
-    --canvas: #e8edf1;
-    --ink: #15243a;
-    --muted: #46576a;
-    --accent: #0a605e;
-    --line: #c6d2d7;
-    --tint: #edf5f2;
-    --code: #f1f4f7;
+    color-scheme: dark;
+    --paper: #17212c;
+    --canvas: #0e151d;
+    --ink: #e2eaf2;
+    --muted: #b0bfce;
+    --accent: #85d8cc;
+    --line: #394b5a;
+    --tint: #20343c;
+    --code: #111a24;
+    --toolbar: #0b131c;
+    --button: #293b48;
+    --caption: #24323e;
+    --flow-edge: #579e94;
+    --shadow: #00000040;
+    --syntax-comment: #a7b6c4;
+    --syntax-keyword: #d3a9f3;
+    --syntax-constant: #85d8cc;
+    --syntax-string: #f0bc90;
     --mono: Consolas, 'Liberation Mono', monospace;
   }
   * { box-sizing: border-box; }
@@ -22,14 +31,14 @@
   a { color: var(--accent); text-underline-offset: .16em; }
   a:hover { text-decoration-thickness: 2px; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-  .toolbar { position: sticky; z-index: 2; top: 0; background: #14263a; color: white; }
+  .toolbar { position: sticky; z-index: 2; top: 0; background: var(--toolbar); color: white; }
   .toolbar-inner { width: min(100% - 2rem, 65rem); margin: auto; padding: .57rem 0; display: flex; gap: .7rem; justify-content: space-between; align-items: center; }
   .toolbar a { color: white; font-size: .88rem; font-weight: 650; }
-  button { cursor: pointer; border: 1px solid currentColor; border-radius: .35rem; background: white; color: var(--ink); padding: .35rem .65rem; font: 600 .8rem/1.25 'Segoe UI', system-ui, sans-serif; }
+  button { cursor: pointer; border: 1px solid currentColor; border-radius: .35rem; background: var(--button); color: var(--ink); padding: .35rem .65rem; font: 600 .8rem/1.25 'Segoe UI', system-ui, sans-serif; }
   .js-only { display: none; }
   .has-js .js-only { display: inline-block; }
   main { width: min(100% - 2rem, 65rem); margin: 1.65rem auto 3rem; }
-  .sheet { background: var(--paper); padding: 2.5rem clamp(1.15rem, 5.3vw, 4.2rem); margin: 0 0 1.25rem; border-top: .27rem solid var(--accent); box-shadow: 0 .25rem 1.1rem #25384b18; scroll-margin-top: 4.25rem; }
+  .sheet { background: var(--paper); padding: 2.5rem clamp(1.15rem, 5.3vw, 4.2rem); margin: 0 0 1.25rem; border-top: .27rem solid var(--accent); box-shadow: 0 .25rem 1.1rem var(--shadow); scroll-margin-top: 4.25rem; }
   .overline, .eyebrow { margin: 0 0 .45rem; color: var(--accent); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 750; }
   h1, h2, h3 { line-height: 1.12; text-wrap: balance; }
   h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; }
@@ -49,7 +58,7 @@
   .toc li { break-inside: avoid; padding: .13em 0; }
   .toc a { font-weight: 600; }
   .flow { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(var(--steps, 3), minmax(0, 1fr)); gap: .54em; }
-  .flow li { position: relative; min-width: 0; margin: 0; padding: .55em .65em; border: 1px solid var(--line); border-top: 3px solid #448582; background: var(--tint); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  .flow li { position: relative; min-width: 0; margin: 0; padding: .55em .65em; border: 1px solid var(--line); border-top: 3px solid var(--flow-edge); background: var(--tint); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
   .flow small { display: block; color: var(--muted); font-size: .83em; font-weight: 450; margin-top: .22em; }
   .flow li:not(:last-child)::after { content: '›'; position: absolute; right: -.58em; top: 34%; z-index: 1; font-weight: 900; color: var(--accent); }
   .cover .flow { margin: 1.6rem 0; }
@@ -68,14 +77,14 @@
   code, pre { font-family: var(--mono); font-size: .91em; }
   :not(pre) > code { background: var(--code); padding: .05em .19em; border-radius: .16em; overflow-wrap: anywhere; }
   .listing { border: 1px solid var(--line); border-radius: .35rem; overflow: hidden; }
-  .listing figcaption { display: flex; gap: .6em; justify-content: space-between; align-items: center; padding: .47em .73em; border-bottom: 1px solid var(--line); background: #e7edf1; line-height: 1.25; }
+  .listing figcaption { display: flex; gap: .6em; justify-content: space-between; align-items: center; padding: .47em .73em; border-bottom: 1px solid var(--line); background: var(--caption); line-height: 1.25; }
   pre { margin: 0; padding: .62em .82em; background: var(--code); line-height: 1.38; overflow: auto; tab-size: 4; }
   pre code { font-size: inherit; }
-  .comment { color: #52616b; }
-  .keyword { color: #674183; font-weight: 600; }
-  .constant { color: #0a605e; }
-  .string { color: #8b3b15; }
-  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: .85em; }
+  .comment { color: var(--syntax-comment); }
+  .keyword { color: var(--syntax-keyword); font-weight: 600; }
+  .constant { color: var(--syntax-constant); }
+  .string { color: var(--syntax-string); }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: .85em; }
   .duo > * { min-width: 0; }
   .duo .listing { margin-top: .3em; margin-bottom: .38em; }
   .answers { border-top: 1px solid var(--line); margin-top: 1em; padding-top: .55em; }
@@ -87,7 +96,8 @@
     .flow { grid-template-columns: 1fr 1fr; }
     .flow li::after { display: none; }
     .duo { grid-template-columns: 1fr; gap: .2em; }
-    th, td { padding: .4em .35em; }
+    th, td { padding: .4em .35em; overflow-wrap: anywhere; }
+    .formula { overflow-wrap: anywhere; }
     pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   }
   @page {
@@ -96,15 +106,34 @@
     @bottom-right { content: counter(page) ' / ' counter(pages); font: 8pt 'Segoe UI', sans-serif; color: #46576a; }
   }
   @media print {
+    :root {
+      color-scheme: light;
+      --paper: #fffdf8;
+      --canvas: #e8edf1;
+      --ink: #15243a;
+      --muted: #46576a;
+      --accent: #0a605e;
+      --line: #c6d2d7;
+      --tint: #edf5f2;
+      --code: #f1f4f7;
+      --toolbar: #14263a;
+      --button: white;
+      --caption: #e7edf1;
+      --flow-edge: #448582;
+      --shadow: #25384b18;
+      --syntax-comment: #52616b;
+      --syntax-keyword: #674183;
+      --syntax-constant: #0a605e;
+      --syntax-string: #8b3b15;
+    }
     body { font-size: 10.65pt; line-height: 1.39; background: white; }
     main { width: auto; margin: 0; }
     .toolbar, .js-only, .screen-only { display: none !important; }
-    .sheet { padding: 5mm 0 0; margin: 0; border-top-width: 2pt; box-shadow: none; background: white; break-before: page; }
-    .sheet:first-child { break-before: auto; }
-    .cover { padding-top: 11mm; }
+    .sheet { padding: 4mm 0 0; margin: 0 0 5mm; border-top-width: 2pt; box-shadow: none; background: white; }
+    .cover { padding-top: 11mm; break-after: page; }
     h1 { font-size: 46pt; }
     h2 { font-size: 28pt; }
-    h2, h3 { break-after: avoid; }
+    .overline, h2, h3 { break-after: avoid; }
     h3 { margin-top: .85em; }
     p, ul, ol, table, figure { margin-block: .55em .68em; }
     p { widows: 3; orphans: 3; }
@@ -112,7 +141,7 @@
     .flow li::after { display: block; }
     .toc { columns: 2; }
     .duo { grid-template-columns: 1fr 1fr; }
-    .listing, .flow, .note, .formula { break-inside: avoid; }
+    .listing, .flow, .note, .formula, .sources { break-inside: avoid; }
     pre { font-size: 8.85pt; line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; }
     .listing, .note, .flow li, th, .formula { print-color-adjust: exact; }
     a { color: inherit; }
@@ -131,12 +160,15 @@
 <section class="sheet cover" id="inicio" aria-labelledby="titulo">
   <p class="eyebrow">Máster UPC · Motor C++ / HLSL</p>
   <h1 id="titulo">Direct3D 12<br>Del buffer al píxel</h1>
-  <p class="lede">Repaso de los ejercicios 1 a 3. Sigue un triángulo desde los datos que prepara la CPU hasta el píxel que llega al back buffer. Después, conecta el dibujo con los relojes y el editor del motor.</p>
-  <ol class="flow" aria-label="Recorrido de estudio">
+  <p class="lede">Repaso de los ejercicios 1 a 5 de Brave Engine. Desde la grabación de comandos hasta la carga de geometría glTF y materiales, pasando por el graphics pipeline, las transformaciones, la cámara y las texturas.</p>
+  <ol class="flow" style="--steps: 5" aria-label="Recorrido de estudio">
     <li>Ejercicio 1 <small>Grabar comandos y limpiar un back buffer.</small></li>
     <li>Ejercicio 2 <small>Subir vértices y dibujar en clip space.</small></li>
     <li>Ejercicio 3 <small>Transformar en 3D y resolver la visibilidad.</small></li>
+    <li>Ejercicio 4 <small>Texturas, samplers y editor camera.</small></li>
+    <li>Ejercicio 5 <small>Model, Mesh, Material e ImGuizmo.</small></li>
   </ol>
+  <p class="small"><a href="Assignment1Desc.pdf">First Assignment</a> · Ejercicios 1–4, entregado. <a href="Assignment2Desc.pdf">Second Assignment</a> · Ejercicio 5, implementación realizada y revisión pendiente. Actualizado el 18/12/2026.</p>
   <nav id="indice" aria-labelledby="titulo-indice" class="rule">
     <h2 id="titulo-indice">Índice</h2>
     <ol class="toc">
@@ -149,11 +181,19 @@
       <li><a href="#profundidad">Profundidad y Debug Draw</a></li>
       <li><a href="#tiempo">Relojes, FPS y cadencia</a></li>
       <li><a href="#editor">ImGui y herramientas del editor</a></li>
+      <li><a href="#camara">Game Camera</a></li>
+      <li><a href="#sampling">Texture mapping, filtering y mipmaps</a></li>
+      <li><a href="#texture-upload">Carga y subida de texturas</a></li>
+      <li><a href="#binding">SRV, descriptor tables y samplers</a></li>
+      <li><a href="#gltf">Geometry loading: glTF y accessors</a></li>
+      <li><a href="#indexed">Vertex e index buffers</a></li>
+      <li><a href="#material">Basic material y constant buffers</a></li>
+      <li><a href="#modelo">Render del modelo e ImGuizmo</a></li>
       <li><a href="#practica">Práctica de recuperación</a></li>
       <li><a href="#fuentes">Diapositivas y commits</a></li>
     </ol>
   </nav>
-  <p class="small rule">La base de código es el historial hasta <code>9e14649</code>. Los fragmentos muestran las líneas relevantes y llevan enlaces a su revisión. Los ejemplos que combinan o acortan código se indican en su pie.</p>
+  <p class="small rule">Los ejemplos proceden del código del motor hasta <code>67542d0</code> (16/12/2026). Los enlaces a commits permiten consultar cada fase histórica y los enlaces a archivos locales llevan a la implementación actual. Los fragmentos abreviados se indican en su pie.</p>
 </section>
 
 <section class="sheet" id="comandos" aria-labelledby="titulo-comandos">
@@ -263,7 +303,7 @@ commandList-&gt;DrawInstanced(3, 1, 0, 0);</code></pre>
     <thead><tr><th scope="col">Al crear el PSO</th><th scope="col">Al grabar la lista</th></tr></thead>
     <tbody><tr><td>Bytecode VS/PS, layout de entrada, familia de topología <code>TRIANGLE</code>, rasterización, blending, profundidad, formatos y muestreo. El PSO del ejercicio 2 usa un RTV <code>R8G8B8A8_UNORM</code>.</td><td>Seleccionas PSO y root signature compatibles, VBV, topología concreta <code>TRIANGLELIST</code>, viewport y scissor. El renderer enlaza el RTV del frame.</td></tr></tbody>
   </table>
-  <p><strong>Root signature.</strong> Describe el enlace de recursos y constantes de shader. En el ejercicio 2 tiene cero parámetros y permite el input layout del IA. El VS obtiene la posición del IA y el PS usa su literal rojo.</p>
+  <p><strong>Root signature.</strong> Describe el enlace de recursos y constantes de shader. En el ejercicio 2 tiene cero parámetros y permite el input layout del IA. El VS obtiene la posición del IA y el PS usa un color constante.</p>
   <p class="small">Una malla indexada añade un index buffer con referencias al vertex buffer y se dibuja con <code>DrawIndexedInstanced</code>. En el triángulo del ejercicio 2, <code>DrawInstanced(3, 1, 0, 0)</code> solicita 3 vértices, 1 instancia, vértice inicial 0 e instancia inicial 0.</p>
   <p class="sources"><a href="3_TheGraphicsPipeline.pptx.pdf#page=24">Pipeline, diap. 24–55</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/c68a898/Modules/ModuleExc2.h#L24-L35">c68a898 · Datos del triángulo</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/e3cca0a/Modules/ModuleExc2.cpp#L9-L125">e3cca0a · Draw tras centralizar el frame</a></p>
 </section>
@@ -288,22 +328,22 @@ commandList-&gt;DrawInstanced(3, 1, 0, 0);</code></pre>
 }</code></pre>
     </figure>
     <figure class="listing">
-      <figcaption><span>HLSL · Exercise2PS.hlsl</span></figcaption>
+      <figcaption><span>HLSL · <a href="../Shaders/Exercise2PS.hlsl">Exercise2PS.hlsl</a> (actual)</span></figcaption>
       <pre><code>float4 main() : SV_TARGET
 {
-    return float4(1.0, 0.0, 0.0, 1.0);
+    return float4(1.0, 1.0, 0.0, 1.0);
 }</code></pre>
     </figure>
   </div>
   <ol>
     <li><strong>IA y VS.</strong> El IA interpreta los tres <code>float</code> de cada vértice. El VS completa <code>w = 1</code> porque los vértices del ejercicio 2 ya están expresados en clip space. En el ejercicio 3, el VS recibirá vértices locales y calculará esa posición con la MVP.</li>
     <li><strong>Recorte y rasterización.</strong> Con el recorte de profundidad activo, el volumen en Direct3D cumple <code>−w ≤ x,y ≤ w</code> y <code>0 ≤ z ≤ w</code>. Un triángulo que cruza un plano se recorta. Después llegan la división por <code>w</code>, el viewport y el cálculo de cobertura. El <em>culling</em> se basa en el orden de los vértices en pantalla. El scissor limita el rectángulo de escritura.</li>
-    <li><strong>Interpolación y PS.</strong> Con una muestra por píxel, piensa en un fragmento como un candidato con cobertura, profundidad y atributos interpolados. Si el VS emitiera un color por vértice, el PS podría leerlo interpolado, con corrección de perspectiva por defecto. El PS del ejercicio devuelve el mismo RGBA rojo en toda la primitiva.</li>
+    <li><strong>Interpolación y PS.</strong> Con una muestra por píxel, piensa en un fragmento como un candidato con cobertura, profundidad y atributos interpolados. Si el VS emite un color por vértice, el PS puede leerlo interpolado, con corrección de perspectiva por defecto. El PS del ejercicio 2 devuelve el mismo RGBA amarillo en toda la primitiva.</li>
     <li><strong>Output Merger.</strong> Aplica profundidad y stencil cuando están activos. Con blending habilitado, combina la salida del PS y el color previo. El código usa una muestra y blending por defecto desactivado. La GPU puede adelantar la prueba de profundidad cuando las condiciones del draw y del shader lo permiten.</li>
   </ol>
   <p>El pipeline clásico ofrece etapas opcionales de teselación (<em>hull shader</em>, teselador y <em>domain shader</em>), <em>geometry shader</em> y <em>stream output</em>. El triángulo sigue la ruta corta del diagrama. Visual Studio compila los <code>.hlsl</code> con DXC para Shader Model 6 y el motor carga los <code>.cso</code> para crear el PSO.</p>
-  <div class="note"><p><strong>Seguir un píxel.</strong> Un píxel fuera del triángulo conserva el negro del clear. Uno cubierto recibe el rojo del PS si supera las pruebas de salida. Con profundidad activa, otro triángulo más cercano puede quedarse con ese mismo píxel.</p></div>
-  <p class="sources"><a href="3_TheGraphicsPipeline.pptx.pdf#page=3">Pipeline, diap. 3–23 y 35–44</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/c68a898/Shaders/Exercise2VS.hlsl">c68a898 · VS</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/c68a898/Shaders/Exercise2PS.hlsl">c68a898 · PS</a> · <a href="https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-graphics-pipeline">Microsoft · Etapas del pipeline clásico</a></p>
+  <div class="note"><p><strong>Seguir un píxel.</strong> Un píxel fuera del triángulo conserva el negro del clear. Uno cubierto recibe el amarillo del PS si supera las pruebas de salida. Con profundidad activa, otro triángulo más cercano puede quedarse con ese mismo píxel.</p></div>
+  <p class="sources"><a href="3_TheGraphicsPipeline.pptx.pdf#page=3">Pipeline, diap. 3–23 y 35–44</a> · <a href="../Shaders/Exercise2VS.hlsl">VS</a> · <a href="../Shaders/Exercise2PS.hlsl">PS</a> · <a href="https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-graphics-pipeline">Microsoft · Etapas del pipeline clásico</a></p>
 </section>
 
 <section class="sheet" id="espacios" aria-labelledby="titulo-espacios">
@@ -336,7 +376,7 @@ return Matrix::CreateLookAt(eye, target, up);</code></pre>
     </tbody>
   </table>
   <p class="small">Este ejemplo usa los valores del repaso de sesión. En el ejercicio 3 se parte de <code>(0, 3, 10)</code>, con FOV vertical de 45°, near 0.1 y far 1024. En NDC, <code>x</code> e <code>y</code> abarcan [−1, 1] y <code>z</code> abarca [0, 1]. En pantalla, el eje Y crece hacia abajo.</p>
-  <p class="sources"><a href="4_Transformations.pptx.pdf#page=34">Transformaciones, diap. 34–47</a> · <a href="../CONTEXTO_SESION.md">Contexto de sesión, §9–10</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/9e14649/Utils/Camera.cpp#L18-L47">9e14649 · Cruces RH en Camera (errata en diap. 35)</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/9e14649/Utils/Camera.h">Parámetros de cámara</a></p>
+  <p class="sources"><a href="4_Transformations.pptx.pdf#page=34">Transformaciones, diap. 34–47</a> · <a href="../Utils/Camera.cpp">Camera.cpp · LookAt y GetViewMatrix</a> · <a href="../Utils/Camera.h">Parámetros de cámara</a></p>
 </section>
 
 <section class="sheet" id="mvp" aria-labelledby="titulo-mvp">
@@ -359,27 +399,37 @@ commandList-&gt;SetGraphicsRootSignature(rootSignature.Get());
 commandList-&gt;SetGraphicsRoot32BitConstants(0, mvpConstantCount, &amp;mvp, 0);</code></pre>
   </figure>
   <figure class="listing">
-    <figcaption><span>HLSL · Exercise3VS.hlsl</span></figcaption>
+    <figcaption><span>HLSL · <a href="../Shaders/Exercise3VS.hlsl">Exercise3VS.hlsl</a> (actual)</span></figcaption>
     <pre><code>cbuffer Transforms : register(b0)
 {
-    column_major float4x4 mvp;
+    float4x4 mvp;
 };
 
-float4 main(float3 pos : MY_POSITION) : SV_POSITION
+struct VSOutput
 {
-    return mul(float4(pos, 1.0), mvp);
+    float4 position : SV_POSITION;
+    float3 color : COLOR0;
+};
+
+VSOutput main(float3 pos : MY_POSITION, float3 color : COLOR0)
+{
+    VSOutput output;
+    output.position = mul(float4(pos, 1.0), mvp);
+    output.color = color;
+    return output;
 }</code></pre>
   </figure>
   <table aria-label="Convenciones de la matriz MVP">
     <thead><tr><th scope="col">Decisión</th><th scope="col">En este ejercicio</th></tr></thead>
     <tbody class="rowhead">
       <tr><th scope="row">Orden algebraico</th><td>Vector fila. <code>p_clip = p_local · M · V · P</code>. La matriz modelo usa <code>spin * tilt * translation</code>, así que traslada al final.</td></tr>
-      <tr><th scope="row">Orden en memoria</th><td>SimpleMath almacena filas y HLSL declara columnas. La transposición al enviar reorganiza los bytes para que el shader reconstruya la MVP lógica que luego multiplica con <code>mul(v, mvp)</code>.</td></tr>
+      <tr><th scope="row">Orden en memoria</th><td>SimpleMath almacena filas y HLSL usa <code>column_major</code> por defecto. La transposición al enviar reorganiza los bytes para que el shader reconstruya la MVP lógica que multiplica con <code>mul(v, mvp)</code>.</td></tr>
       <tr><th scope="row">Registro y parámetro</th><td><code>InitAsConstants(16, 0)</code> apunta a <code>b0</code>. El primer 0 de <code>SetGraphicsRoot32BitConstants</code> elige el parámetro raíz; el último 0 escribe desde la primera constante.</td></tr>
     </tbody>
   </table>
   <p>Una <code>float4x4</code> ocupa 16 valores de 32 bits, es decir, 64 bytes. El shader los ve como <code>cbuffer</code>. El ejercicio los registra directamente como root constants. Un root descriptor puede enlazar por dirección GPU, y una tabla de descriptores referencia entradas de un heap.</p>
   <p><strong>Modelo animado.</strong> <code>ModuleExc3::update(dt)</code> incrementa el ángulo con el delta de juego y da una vuelta cada 6 s. La traslación usa <code>sin(θ)</code> para X y <code>sin(2θ)</code> para Y. El triángulo se desplaza en un ocho mientras gira y se inclina.</p>
+  <p><strong>Vertex color.</strong> El <code>Vertex</code> actual del ejercicio 3 añade <code>float r, g, b</code> después de la posición. Su stride pasa a 24 B, el input layout lee <code>COLOR0</code> a partir del byte 12 y el rasterizer interpola <code>output.color</code>. En <a href="../Shaders/Exercise3PS.hlsl">Exercise3PS.hlsl</a>, <code>SV_POSITION.xy</code> ya expresa coordenadas de pantalla. El shader genera puntos de 12 píxeles de periodo con <code>frac</code>, y usa <code>dot</code>, <code>lerp</code> y <code>smoothstep</code> para variar su radio e intensidad según el color.</p>
   <p class="sources"><a href="4_Transformations.pptx.pdf#page=53">Transformaciones, diap. 53–64</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/9e14649/Modules/ModuleExc3.cpp#L55-L141">9e14649 · ModuleExc3</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/9e14649/Shaders/Exercise3VS.hlsl">9e14649 · VS</a> · <a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-constants-directly-in-the-root-signature">Microsoft · Root constants</a> · <a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-per-component-math#matrix-ordering">Microsoft · Orden de almacenamiento</a></p>
 </section>
 
@@ -449,21 +499,33 @@ playOneFrame = false;</code></pre>
     </figure>
   </div>
   <p><strong>Tiempo real.</strong> <code>Clock</code> es <code>steady_clock</code>, adecuado para intervalos por su monotonía. Restar dos <code>time_point</code> produce una <code>duration</code>. Aquí se convierte a segundos como <code>double</code> antes de extraer el número con <code>count()</code>.</p>
-  <p><strong>Tiempo de juego.</strong> Con <code>scale = 0.5</code> y delta real de 16 ms, la simulación avanza 8 ms. <code>Stop</code> conserva el tiempo acumulado. Para un paso manual, <code>advanceThisFrame</code> guarda la decisión antes de consumir <code>playOneFrame</code>. La aplicación consulta esa decisión para hacer el <code>update</code> de módulos y sigue renderizando aunque el juego esté pausado. El <code>fixedDeltaTime</code> de 20 ms queda como valor preparado para un futuro paso fijo.</p>
+  <p><strong>Tiempo de juego.</strong> Con <code>scale = 0.5</code> y delta real de 16 ms, la simulación avanza 8 ms. <code>Stop</code> conserva el tiempo acumulado. Para un paso manual, <code>advanceThisFrame</code> guarda la decisión antes de consumir <code>playOneFrame</code>. El <code>fixedDeltaTime</code> de 20 ms queda como valor preparado para un futuro paso fijo.</p>
+  <figure class="listing">
+    <figcaption><span>C++ · <a href="../Application.cpp">Application::update</a>, extracto del First Assignment</span></figcaption>
+    <pre><code>const float frameDeltaTime = getRealDeltaTime();
+for (Module* module : modules)
+    module-&gt;updateUnscaled(frameDeltaTime);
+
+if (gTimer.ShouldUpdate())
+{
+    for (auto it = modules.begin(); it != modules.end(); ++it)
+        (*it)-&gt;update(gTimer.DeltaTime());
+}</code></pre>
+  </figure>
+  <p><code>updateUnscaled</code> recibe el tiempo real para input y cámara. <code>update</code> recibe el tiempo de juego para las animaciones. Las fases de render y editor se ejecutan también con el GameTimer pausado.</p>
   <h3>Del tiempo por frame a los FPS</h3>
   <p>El historial guarda hasta 100 deltas reales en segundos. Cuando se llena, <code>historyOffset</code> marca la posición de la muestra más antigua. Con deltas de 10 ms y 30 ms, renderizar 2 frames ha llevado 40 ms, así que la cadencia del intervalo es 50 FPS. Promediar 100 y 33.33 daría otra cantidad.</p>
   <p class="formula"><strong>FPS del intervalo</strong> = frames / segundos totales = 1 / delta medio en segundos</p>
   <figure class="listing">
-    <figcaption><span>C++ · Application, limitador del commit y cálculo abreviado</span></figcaption>
+    <figcaption><span>C++ · Application, cálculo del presupuesto de frame abreviado</span></figcaption>
     <pre><code>const double elapsed = eTimer.RealTimeSinceStart() - frameStart;
 if (fpsLimit &gt; 0)
 {
     const double sleepTime = (1.0 / fpsLimit) - elapsed;
-    if (sleepTime &gt; 0.0)
-        std::this_thread::sleep_for(std::chrono::duration&lt;double&gt;(sleepTime));
+    // Esperar sleepTime si queda tiempo en el presupuesto.
 }</code></pre>
   </figure>
-  <div class="note"><p><strong>Límite y VSync.</strong> A 30 FPS el presupuesto es 33.33 ms. Si el trabajo medido, incluido <code>Present</code>, consume 20 ms, el limitador pide unos 13.33 ms de espera. El SO puede prolongarla. <code>fpsLimit = 0</code> desactiva esa espera voluntaria. <code>Present(1, 0)</code> sigue pidiendo sincronización vertical.</p></div>
+  <div class="note"><p><strong>Límite y VSync.</strong> A 30 FPS el presupuesto es 33.33 ms. Si el trabajo consume 20 ms, el limitador pide 13.33 ms de espera. <code>CreateWaitableTimerExW</code> crea un timer de alta resolución y <code>SetWaitableTimer</code> recibe un tiempo relativo negativo en unidades de 100 ns. Si falla, se usa <code>sleep_for</code>. <code>fpsLimit = 0</code> desactiva esa espera. <code>Present(1, 0)</code> sigue solicitando VSync.</p></div>
   <p class="sources"><a href="16_Framerate_a_Timers.pptx.pdf#page=11">Framerate, diap. 11–28</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/f9969ef">f9969ef · EngineTimer</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/07f98d1">07f98d1 · GameTimer inicial</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/c798ddd">c798ddd · FPS Graph y paso manual</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/9e14649/Application.cpp#L68-L143">9e14649 · Bucle y estadísticas</a></p>
 </section>
 
@@ -502,13 +564,383 @@ ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);</code></pre>
     <pre><code>videoMemoryAvailable = adapter &amp;&amp; SUCCEEDED(adapter-&gt;QueryVideoMemoryInfo(
     0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &amp;videoMemory));</code></pre>
   </figure>
+  <p><strong>Ventanas específicas de cada ejercicio.</strong> El Second Assignment introduce <code>RegisterWindow</code>. El ejercicio aporta su título y un callback que contiene sus widgets. <code>ModuleEditor::preRender</code> se ocupa de la visibilidad de las ventanas, <code>Begin</code>/<code>End</code> y de llamar al callback.</p>
+  <figure class="listing">
+    <figcaption><span>C++ · <a href="../Modules/ModuleExc5.cpp">ModuleExc5::init</a></span></figcaption>
+    <pre><code>app-&gt;GetModuleEditor()-&gt;RegisterWindow("Assignment 2", [this]
+{
+    drawEditorPanel();
+});</code></pre>
+  </figure>
   <p class="sources"><a href="15_Editor_Toolset.pptx.pdf#page=5">Editor, diap. 5 y 8–21</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/e3cca0a">e3cca0a · Reordenación del frame</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/9e14649/ImGUI/ImGuiPass.cpp#L80-L105">9e14649 · ImGuiPass</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/e9f4712">e9f4712 · Filtros de consola</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/c798ddd">c798ddd · FPS Graph</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/blob/bf9f0a9/Utils/HardwareInfo.cpp#L142-L147">bf9f0a9 · VRAM</a></p>
 </section>
 
+<section class="sheet" id="camara" aria-labelledby="titulo-camara">
+  <p class="overline">10 · First Assignment · Game Camera</p>
+  <h2 id="titulo-camara">Game Camera</h2>
+  <p class="lede">La camera define un viewing frustum mediante su pose, el field of view (FOV), el aspect ratio y los planos near y far.</p>
+  <p><code>Camera::LookAt</code> construye la base RH (forward, right, up) y <code>GetViewMatrix</code> transforma de world a view space. La proyección de SimpleMath recibe el FOV <strong>vertical</strong> en radianes. Al cambiar el aspect ratio se mantiene ese FOV y se adapta el horizontal (HOR+).</p>
+  <p class="formula">FOV<sub>x</sub> = 2 atan(aspectRatio · tan(FOV<sub>y</sub> / 2))</p>
+  <figure class="listing">
+    <figcaption><span>C++ · <a href="../Utils/Camera.cpp">Camera::GetProjectionMatrix</a></span></figcaption>
+    <pre><code>const D3D12Module* d3d12 = app-&gt;getD3D12();
+const float bufferWidth = static_cast&lt;float&gt;(d3d12-&gt;GetBuffersWidth());
+const float bufferHeight = static_cast&lt;float&gt;(d3d12-&gt;GetBuffersHeight());
+return Matrix::CreatePerspectiveFieldOfView(
+    XMConvertToRadians(fov), bufferWidth / bufferHeight, nearPlane, farPlane);</code></pre>
+  </figure>
+  <p>Un FOV vertical de 45° da un horizontal de aproximadamente 72.7° con aspect ratio 16:9. Al hacer el viewport cuadrado, ambos valen 45°. Se usa el tamaño actual del back buffer en cada cálculo y se conservan las proporciones. La profundidad en perspectiva es no lineal, con más precisión cerca de la cámara. Un near plane excesivamente pequeño puede favorecer el z-fighting.</p>
+  <table aria-label="Controles y operaciones de cámara">
+    <thead><tr><th scope="col">Control</th><th scope="col">Operación</th></tr></thead>
+    <tbody>
+      <tr><td>RMB + mouse</td><td>Free look. <code>CalculateFreeLookDirection</code> aplica yaw sobre <code>Vector3::Up</code> y pitch sobre <code>yawedForward.Cross(Vector3::Up)</code>, con quaternions.</td></tr>
+      <tr><td>RMB + WASD/QE</td><td>Fly. Suma forward, right y world up según las teclas.</td></tr>
+      <tr><td>MMB</td><td>Pan. Traslada <code>eye</code> y <code>target</code> juntos en el plano de vista.</td></tr>
+      <tr><td>Alt + LMB</td><td>Orbit. Conserva la distancia al pivot (origen del mundo) y cambia la dirección.</td></tr>
+      <tr><td>Wheel / F</td><td>Zoom a lo largo de forward / focus al origen a una distancia determinada.</td></tr>
+    </tbody>
+  </table>
+  <figure class="listing">
+    <figcaption><span>C++ · Camera::CalculateFlyPosition, extracto</span></figcaption>
+    <pre><code>Vector3 movement = lookDirection * (float(keys.W) - float(keys.S))
+    + cameraRight * (float(keys.D) - float(keys.A))
+    + Vector3::Up * (float(keys.E) - float(keys.Q));
+if (movement.LengthSquared() &gt; 1.f)
+    movement.Normalize();
+const float speed = (keys.LeftShift || keys.RightShift) ? shiftMoveSpeed : moveSpeed;
+return eye + movement * speed * std::min(dt, 0.05f);</code></pre>
+  </figure>
+  <p>Normalizar evita aumentar la velocidad al combinar direcciones. El delta real convierte unidades/segundo a desplazamiento del frame. <code>ModuleInput</code> usa <code>KeyboardStateTracker</code> y <code>ButtonStateTracker</code> para distinguir teclas mantenidas y pulsaciones nuevas. La cámara usa mouse relativo durante el arrastre y respeta <code>WantCaptureMouse</code>/<code>WantCaptureKeyboard</code> de ImGui.</p>
+  <p class="sources"><a href="5_5_Game_Camera.pptx.pdf#page=5">Game Camera, diap. 5–22</a> · <a href="../Utils/Camera.cpp">Camera.cpp</a> · <a href="../Modules/ModuleInput.cpp">ModuleInput.cpp</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/b6aff37">b6aff37 · Input trackers y cámara</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/000b5a8">000b5a8 · updateUnscaled</a></p>
+</section>
+
+<section class="sheet" id="sampling" aria-labelledby="titulo-sampling">
+  <p class="overline">11 · Ejercicio 4</p>
+  <h2 id="titulo-sampling">Texture mapping, filtering y mipmaps</h2>
+  <p class="lede">Una textura contiene texels en un formato DXGI. En texture space, U recorre el ancho y V el alto. Las UV de cada vértice se interpolan durante la rasterización para determinar dónde samplear la textura en cada fragmento.</p>
+  <p>Las texturas 1D, 2D y 3D se samplean con una, dos o tres coordenadas. Un texture array agrupa imágenes del mismo tamaño y formato, y una cube texture se samplea mediante una dirección 3D. Una textura puede contener color, normales u otros atributos de superficie.</p>
+  <div class="duo">
+    <figure class="listing">
+      <figcaption><span>C++ · <a href="../Modules/ModuleExc4.h">ModuleExc4::Vertex</a></span></figcaption>
+      <pre><code>struct Vertex
+{
+    Vector3 position;
+    Vector2 uv;
+};</code></pre>
+    </figure>
+    <figure class="listing">
+      <figcaption><span>HLSL · <a href="../Shaders/Exercise4PS.hlsl">Exercise4PS.hlsl</a></span></figcaption>
+      <pre><code>Texture2D colourTex : register(t0);
+SamplerState colourSampler : register(s0);
+
+float4 main(float2 coords : TEXCOORD) : SV_TARGET
+{
+    return colourTex.Sample(colourSampler, coords);
+}</code></pre>
+    </figure>
+  </div>
+  <p>El quad tiene seis vértices (dos triángulos) y un stride de 20 B. El input layout usa <code>POSITION</code> (<code>R32G32B32_FLOAT</code>, offset 0) y <code>TEXCOORD</code> (<code>R32G32_FLOAT</code>, offset 12). El VS calcula <code>SV_POSITION</code> con la MVP y transmite las UV mediante <code>TEXCOORD</code> al PS.</p>
+  <table aria-label="Filtering de texturas">
+    <thead><tr><th scope="col">Concepto</th><th scope="col">Qué sucede al samplear</th></tr></thead>
+    <tbody>
+      <tr><td>Magnification</td><td>Un texel cubre varios pixels. Point elige el texel más cercano y bilinear interpola los cuatro texels vecinos del mip seleccionado.</td></tr>
+      <tr><td>Minification</td><td>Varios texels cubren un pixel. Los mipmaps contienen versiones reducidas; limitan aliasing y coste de sampling.</td></tr>
+      <tr><td>Trilinear filtering</td><td>Samplea de forma bilinear los dos mips que rodean el LOD e interpola entre ambos resultados. Con LOD 2.25, combina aproximadamente 75 % del mip 2 y 25 % del mip 3.</td></tr>
+      <tr><td>Derivatives</td><td>La GPU procesa grupos de 2 × 2 pixels. <code>ddx</code> y <code>ddy</code> cuantifican cuánto cambian las UV respecto a los vecinos. <code>Sample</code> utiliza ese cambio relativo al tamaño de la textura para elegir el LOD.</td></tr>
+    </tbody>
+  </table>
+  <p>Una textura 1024 × 1024 tiene 11 mip levels si la cadena llega hasta 1 × 1. Si proyectas sus 1024 texels de ancho sobre 256 pixels, cada pixel representa unos cuatro texels de ancho y el mip 2 resulta apropiado. Los ángulos oblicuos pueden beneficiarse del anisotropic filtering.</p>
+  <p><strong>Addressing modes.</strong> El quad usa UV entre −0.2 y 1.2 para hacer visibles los bordes. Para <code>(1.2, 0.3)</code>, Wrap repite y usa <code>(0.2, 0.3)</code>, Mirror refleja a <code>(0.8, 0.3)</code>, Clamp extiende el borde <code>(1, 0.3)</code> y Border aporta el color de borde según el footprint del sample.</p>
+  <p class="sources"><a href="5_Textures.pdf#page=14">Textures, diap. 14–26 y 48–50</a> · <a href="../Modules/ModuleExc4.h">Vertex y UV</a> · <a href="../Shaders/Exercise4VS.hlsl">VS</a> · <a href="../Shaders/Exercise4PS.hlsl">PS</a></p>
+</section>
+
+<section class="sheet" id="texture-upload" aria-labelledby="titulo-texture-upload">
+  <p class="overline">12 · Ejercicio 4</p>
+  <h2 id="titulo-texture-upload">Carga y subida de texturas</h2>
+  <ol class="flow" style="--steps: 4" aria-label="Transferencia de una textura a GPU">
+    <li>ScratchImage<small>Texels y metadata en CPU.</small></li>
+    <li>UPLOAD<small>Staging buffer y copy footprints.</small></li>
+    <li>DEFAULT<small>Textura en COPY_DEST.</small></li>
+    <li>SRV<small>PIXEL_SHADER_RESOURCE.</small></li>
+  </ol>
+  <p><strong>DirectXTex.</strong> <code>ModuleResources::CreateTextureFromFile</code> selecciona <code>LoadFromDDSFile</code>, <code>LoadFromTGAFile</code> o <code>LoadFromWICFile</code> por extensión. <code>ScratchImage</code> contiene los datos en CPU y <code>TexMetadata</code> describe format, width, height, depth, arraySize, dimension y mipLevels. Si hay un solo mip y el formato no está comprimido, <code>GenerateMipMaps</code> con niveles 0 intenta generar la cadena completa.</p>
+  <p><strong>Subresources.</strong> Una textura 2D con tres mips tiene tres subresources. Una 2D array con cuatro texturas y tres mips tiene doce (para un formato de un solo plane). Las depth slices de una textura 3D pertenecen a su subresource de mip. Las texturas cube usan seis faces.</p>
+  <table aria-label="Copy footprints de una textura">
+    <thead><tr><th scope="col">Campo</th><th scope="col">Significado</th></tr></thead>
+    <tbody>
+      <tr><td>RowPitch</td><td>Bytes entre el inicio de dos filas consecutivas. En el staging, múltiplo de 256 B.</td></tr>
+      <tr><td>SlicePitch</td><td>Bytes entre depth slices consecutivas.</td></tr>
+      <tr><td>Subresource offset</td><td>Inicio del footprint en el staging; múltiplo de 512 B.</td></tr>
+    </tbody>
+  </table>
+  <p>Para un mip RGBA8 de 17 × 9, cada fila contiene 68 B de texels. Su footprint de copia tiene RowPitch de 256 B. <code>GetRequiredIntermediateSize</code> obtiene el espacio necesario con estos requisitos y <code>PrepareUpload</code> genera los <code>D3D12_SUBRESOURCE_DATA</code> con punteros y pitches originales.</p>
+  <figure class="listing">
+    <figcaption><span>C++ · <a href="../Modules/ModuleResources.cpp">CreateTextureFromFile</a>, copia y transición abreviadas</span></figcaption>
+    <pre><code>// CreateTexture crea el recurso usando image.GetMetadata().
+// PrepareUpload rellena subResources.
+const UINT numSubresources = static_cast&lt;UINT&gt;(subResources.size());
+const UINT64 size = GetRequiredIntermediateSize(texture.Get(), 0, numSubresources);
+// ... crear staging UPLOAD de size bytes y resetear allocator y list ...
+UpdateSubresources(mCommandList.Get(), texture.Get(), stagingBuffer.Get(),
+    0, 0, numSubresources, subResources.data());
+CD3DX12_RESOURCE_BARRIER textureBarrier = CD3DX12_RESOURCE_BARRIER::Transition(
+    texture.Get(), D3D12_RESOURCE_STATE_COPY_DEST,
+    D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+mCommandList-&gt;ResourceBarrier(1, &amp;textureBarrier);
+mCommandList-&gt;Close();
+ID3D12CommandList* lists[] = { mCommandList.Get() };
+d3d12-&gt;getCommandQueue()-&gt;ExecuteCommandLists(1, lists);
+d3d12-&gt;flush();</code></pre>
+  </figure>
+  <p><code>UpdateSubresources</code> copia los datos CPU al staging con <code>Map</code>, respetando los footprints, y graba las operaciones <code>CopyTextureRegion</code> correspondientes. La resource barrier habilita las lecturas del PS después de la copia. <code>flush</code> espera la GPU antes de destruir el staging y reutilizar el allocator.</p>
+  <p class="sources"><a href="5_Textures.pdf#page=27">Textures, diap. 27–46</a> · <a href="../Modules/ModuleResources.cpp">ModuleResources.cpp</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/fcf784d">fcf784d · CreateTextureFromFile</a></p>
+</section>
+
+<section class="sheet" id="binding" aria-labelledby="titulo-binding">
+  <p class="overline">13 · Ejercicio 4</p>
+  <h2 id="titulo-binding">SRV, descriptor tables y samplers</h2>
+  <p class="lede">Una textura es un <code>ID3D12Resource</code>. El shader resource view (SRV) describe cómo leerla y el sampler define cómo samplearla. La root signature define los enlaces entre C++ y los registers HLSL.</p>
+  <p><code>ModuleShaderDescriptors</code> crea un heap <code>CBV_SRV_UAV</code> shader-visible. <code>CreateSRV</code> reserva un slot, deriva el CPU handle y llama a <code>CreateShaderResourceView</code>. El motor obtiene el GPU handle del mismo slot para la descriptor table. Cada handle se calcula como inicio del heap + slot × incremento. <code>Reset</code> solo puede reutilizar entradas cuya lectura GPU haya terminado.</p>
+  <figure class="listing">
+    <figcaption><span>C++ · <a href="../Modules/ModuleExc4.cpp">ModuleExc4::createRootSignature</a>, extracto</span></figcaption>
+    <pre><code>CD3DX12_ROOT_PARAMETER rootParameters[3]{};
+CD3DX12_DESCRIPTOR_RANGE srvRange{}, samplersRange{};
+srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0);
+samplersRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0);
+rootParameters[0].InitAsConstants(mvpConstantCount, 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+rootParameters[1].InitAsDescriptorTable(1, &amp;srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
+rootParameters[2].InitAsDescriptorTable(1, &amp;samplersRange, D3D12_SHADER_VISIBILITY_PIXEL);</code></pre>
+  </figure>
+  <table aria-label="Root signature del ejercicio 4">
+    <thead><tr><th scope="col">Root parameter</th><th scope="col">Register, space 0</th><th scope="col">Datos</th></tr></thead>
+    <tbody>
+      <tr><td>0 · Root constants</td><td><code>b0</code> (VS)</td><td>MVP, 16 DWORDs.</td></tr>
+      <tr><td>1 · Descriptor table</td><td><code>t0</code> (PS)</td><td>GPU descriptor handle de un SRV.</td></tr>
+      <tr><td>2 · Descriptor table</td><td><code>s0</code> (PS)</td><td>GPU descriptor handle de un sampler.</td></tr>
+    </tbody>
+  </table>
+  <figure class="listing">
+    <figcaption><span>C++ · ModuleExc4, extracto de init y render</span></figcaption>
+    <pre><code>// init
+quadTexture = resources-&gt;CreateTextureFromFile(L"Assets/Textures/dog.dds");
+UINT textureHeapSlot = shaderDescriptors-&gt;CreateSRV(quadTexture.Get());
+texGPUHandler = shaderDescriptors-&gt;GetGPUHandle(textureHeapSlot);
+
+// render: tras establecer el PSO
+commandList-&gt;SetGraphicsRootSignature(rootSignature.Get());
+ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors-&gt;GetHeap(), samplers-&gt;GetHeap() };
+commandList-&gt;SetDescriptorHeaps(2, descriptorHeaps);
+commandList-&gt;SetGraphicsRootDescriptorTable(1, texGPUHandler);
+commandList-&gt;SetGraphicsRootDescriptorTable(2, samplers-&gt;GetGPUHandle(activeSampler));</code></pre>
+  </figure>
+  <p>Se puede enlazar un heap shader-visible de cada tipo (<code>CBV_SRV_UAV</code> y <code>SAMPLER</code>) simultáneamente. Al cambiar de heap hay que volver a establecer las descriptor tables necesarias. Los SRV y los samplers usan tablas distintas. Una descriptor range describe entradas contiguas del mismo tipo.</p>
+  <table aria-label="Samplers de ModuleSampler">
+    <thead><tr><th scope="col">ModuleSampler::Type</th><th scope="col">Filter</th><th scope="col">Addressing</th></tr></thead>
+    <tbody>
+      <tr><td>LinearWrap / LinearClamp</td><td><code>MIN_MAG_MIP_LINEAR</code> (trilinear con mips)</td><td>WRAP / CLAMP</td></tr>
+      <tr><td>PointWrap / PointClamp</td><td><code>MIN_MAG_MIP_POINT</code></td><td>WRAP / CLAMP</td></tr>
+    </tbody>
+  </table>
+  <p>Un static sampler queda definido en la root signature. Los dynamic samplers de <code>ModuleSampler</code> se crean una vez en un heap <code>SAMPLER</code>. El Combo de ImGui cambia <code>activeSampler</code> y el siguiente draw enlaza otro slot, reutilizando la textura y el PSO.</p>
+  <p class="sources"><a href="5_Textures.pdf#page=51">Textures, diap. 51–69</a> · <a href="../Modules/ModuleShaderDescriptors.cpp">ModuleShaderDescriptors.cpp</a> · <a href="../Modules/ModuleSampler.cpp">ModuleSampler.cpp</a> · <a href="../Modules/ModuleExc4.cpp">ModuleExc4.cpp</a></p>
+</section>
+
+<section class="sheet" id="gltf" aria-labelledby="titulo-gltf">
+  <p class="overline">14 · Ejercicio 5</p>
+  <h2 id="titulo-gltf">Geometry loading: glTF y accessors</h2>
+  <p class="lede">La Geometry Pipeline convierte un asset de modelado a datos utilizables en el engine. glTF describe escenas, nodes, meshes y materials. El fichero <code>.gltf</code> contiene JSON con referencias a buffers e imágenes, mientras que <code>.glb</code> puede empaquetar el contenido en un fichero binario.</p>
+  <p><code>Model::Load</code> usa <code>LoadASCIIFromFile</code> para glTF y <code>LoadBinaryFromFile</code> para GLB. <code>TinyGltfConfig.h</code> configura tinyGLTF para delegar la carga de imágenes externas a <code>ModuleResources</code>. <code>TINYGLTF_IMPLEMENTATION</code> se define una vez en <code>TinyGltfImplementation.cpp</code>. El loader actual trabaja con primitives de triángulos, material válido y texturas externas. La jerarquía y las transformaciones de los nodes se estudiarán más adelante.</p>
+  <ol class="flow" style="--steps: 4" aria-label="Relación entre los datos de glTF">
+    <li>Primitive<small>attributes: nombre → índice del accessor.</small></li>
+    <li>Accessor<small>bufferView, byteOffset, componentType, type, count.</small></li>
+    <li>BufferView<small>buffer, byteOffset, byteLength, byteStride.</small></li>
+    <li>Buffer<small>Bytes binarios, por ejemplo Duck0.bin.</small></li>
+  </ol>
+  <p>Un <code>tinygltf::Mesh</code> agrupa primitives que pueden tener materiales distintos. <code>Model</code> contiene un vector de <code>Mesh</code> del engine, uno por cada primitive TRIANGLES, y otro de <code>Material</code>. Cada Mesh conserva el <code>primitive.material</code>.</p>
+  <p><strong>Ejemplo real de Duck.gltf.</strong> La mesh <code>LOD3spShape</code> contiene una primitive que usa los siguientes accessors. Sus 2.399 vértices comparten índice entre los atributos.</p>
+  <table aria-label="Accessors del Duck">
+    <thead><tr><th scope="col">Datos</th><th scope="col">Accessor → BufferView</th><th scope="col">Offset en BufferView</th><th scope="col">Tipo / stride</th></tr></thead>
+    <tbody>
+      <tr><td>Indices</td><td>0 → 0</td><td>0</td><td>SCALAR / 2 B</td></tr>
+      <tr><td>NORMAL</td><td>1 → 1</td><td>0</td><td>FLOAT VEC3 / 12 B</td></tr>
+      <tr><td>POSITION</td><td>2 → 1</td><td>28788</td><td>FLOAT VEC3 / 12 B</td></tr>
+      <tr><td>TEXCOORD_0</td><td>3 → 2</td><td>0</td><td>FLOAT VEC2 / 8 B</td></tr>
+    </tbody>
+  </table>
+  <p>La BufferView 1 empieza en el byte 0 del buffer y contiene primero las normales y después las posiciones. La BufferView 2 empieza en el byte 57576. <code>byteStride</code> representa la distancia entre elementos consecutivos de un atributo. Si se omite, <code>accessor.ByteStride(bufferView)</code> calcula el tamaño del elemento tightly packed. Los datos también pueden venir interleaved.</p>
+  <p class="formula">Dirección de elemento i = buffer.data + bufferView.byteOffset + accessor.byteOffset + i × sourceStride</p>
+  <p>La posición de índice 2, por ejemplo, comienza en el byte 28812 (0 + 28788 + 2 × 12). Su UV comienza en el byte 57592 (57576 + 0 + 2 × 8). El engine los copia al mismo <code>Vertex</code>, en campos diferentes.</p>
+  <figure class="listing">
+    <figcaption><span>C++ · <a href="../Models/Mesh.cpp">loadAccessorData</a>, extracto de la copia</span></figcaption>
+    <pre><code>const int byteStride = accessor.ByteStride(bufferView);
+const auto sourceStride = static_cast&lt;std::size_t&gt;(byteStride);
+const auto* source = buffer.data.data() + bufferView.byteOffset + accessor.byteOffset;
+for (size_t i = 0; i &lt; elemCount; ++i)
+{
+    std::memcpy(data + stride * i, source + sourceStride * i, elemSize);
+}</code></pre>
+  </figure>
+  <p>Antes de copiar, el helper comprueba índices, descarta sparse accessors, contrasta <code>elemCount</code> con <code>accessor.count</code> y <code>elemSize</code> con tamaño del componente × número de componentes. Comprueba los límites de BufferView y del último elemento. Diferentes tipos con el mismo tamaño requieren validar también <code>componentType</code> en el caller, como se hace con <code>POSITION</code>.</p>
+  <p class="sources"><a href="Geometry_Loading.pdf#page=4">Geometry Loading, diap. 4–23</a> · <a href="../Utils/TinyGltfConfig.h">TinyGltfConfig.h</a> · <a href="../Models/Model.cpp">Model.cpp</a> · <a href="../Models/Mesh.cpp">Mesh.cpp</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/0e4b568">0e4b568 · Accessor data</a></p>
+</section>
+
+<section class="sheet" id="indexed" aria-labelledby="titulo-indexed">
+  <p class="overline">15 · Ejercicio 5</p>
+  <h2 id="titulo-indexed">Vertex e index buffers</h2>
+  <p class="lede">El layout de entrada del engine reúne POSITION y TEXCOORD_0 en un array interleaved de <code>Mesh::Vertex</code>. El index buffer permite reutilizar vértices entre triángulos.</p>
+  <figure class="listing">
+    <figcaption><span>C++ · <a href="../Models/Mesh.cpp">Mesh::Load</a>, carga de atributos abreviada</span></figcaption>
+    <pre><code>std::vector&lt;Vertex&gt; vertices(numVertices);
+uint8_t* vertexData = (uint8_t*)vertices.data();
+if (!loadAccessorData(vertexData + offsetof(Vertex, position),
+    sizeof(Vector3), sizeof(Vertex), numVertices, model, itPos-&gt;second))
+    return false;
+loadAccessorData(vertexData + offsetof(Vertex, texCoord0), sizeof(Vector2),
+    sizeof(Vertex), numVertices, model, primitive.attributes, "TEXCOORD_0");
+vertexBuffer = resources-&gt;CreateDefaultBuffer(vertices.data(), vertices.size() * sizeof(Vertex));</code></pre>
+  </figure>
+  <table aria-label="Layout interleaved de Mesh::Vertex">
+    <thead><tr><th scope="col">Vértice</th><th scope="col">POSITION (12 B)</th><th scope="col">TEXCOORD_0 (8 B)</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>0–11</td><td>12–19</td></tr>
+      <tr><td>1</td><td>20–31</td><td>32–39</td></tr>
+      <tr><td>2</td><td>40–51</td><td>52–59</td></tr>
+    </tbody>
+  </table>
+  <p><code>offsetof</code> selecciona dónde empieza el atributo dentro de cada Vertex. <code>elemSize</code> determina cuántos bytes copiar (12 o 8), <code>stride</code> determina cuánto avanzar en el destino (20), <code>sourceStride</code> representa el layout del glTF. El Duck incluye NORMAL en el archivo; el ejercicio 5 carga posición y UV.</p>
+  <p><strong>Indexed geometry.</strong> Un quad puede almacenar cuatro vértices y seis índices formando dos triángulos. La GPU puede reutilizar vértices transformados mediante su vertex cache. glTF permite <code>UNSIGNED_BYTE</code>, <code>UNSIGNED_SHORT</code> y <code>UNSIGNED_INT</code>. El engine amplía los de 8 bits a 16 bits porque D3D12 admite <code>R16_UINT</code> y <code>R32_UINT</code> en el IBV.</p>
+  <figure class="listing">
+    <figcaption><span>C++ · Mesh::Load, creación de las vistas</span></figcaption>
+    <pre><code>vertexBufferView.BufferLocation = vertexBuffer-&gt;GetGPUVirtualAddress();
+vertexBufferView.StrideInBytes = sizeof(Vertex);
+vertexBufferView.SizeInBytes = numVertices * sizeof(Vertex);
+
+// Tras cargar un index buffer (si primitive.indices != -1).
+indexBufferView.BufferLocation = indexBuffer-&gt;GetGPUVirtualAddress();
+indexBufferView.Format = (indexElementSize == 4) ? DXGI_FORMAT_R32_UINT : DXGI_FORMAT_R16_UINT;
+indexBufferView.SizeInBytes = numIndices * indexElementSize;</code></pre>
+  </figure>
+  <p>Duck usa 2.399 vértices y 12.636 índices: VBV de 47.980 B, IBV de 25.272 B (R16_UINT) y 4.212 triángulos. <code>primitive.indices == -1</code> permite usar una mesh sin IBV. Ambas vistas son structs que contienen direcciones GPU y tamaños, y se pasan directamente al Input Assembler sin reservar slots en un descriptor heap. Las meshes mantienen vivos los buffers <code>DEFAULT</code> después de la subida.</p>
+  <p class="sources"><a href="Geometry_Loading.pdf#page=23">Geometry Loading, diap. 23–29 y 51</a> · <a href="../Models/Mesh.h">Mesh.h</a> · <a href="../Models/Mesh.cpp">Mesh.cpp</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/db43106">db43106 · Vertex e index buffers</a></p>
+</section>
+
+<section class="sheet" id="material" aria-labelledby="titulo-material">
+  <p class="overline">16 · Ejercicio 5</p>
+  <h2 id="titulo-material">Basic material y constant buffers</h2>
+  <p class="lede">El basic material combina un <code>baseColorFactor</code> RGBA con una <code>baseColorTexture</code> opcional. En glTF se leen de <code>pbrMetallicRoughness</code>. Los datos del material definen el color base del modelo para el shader de este ejercicio.</p>
+  <ol class="flow" style="--steps: 4" aria-label="Ruta de la textura de un material">
+    <li>Primitive<small>material → model.materials.</small></li>
+    <li>Material<small>baseColorTexture.index.</small></li>
+    <li>Texture<small>model.textures[index].source.</small></li>
+    <li>Image<small>model.images[source].uri.</small></li>
+  </ol>
+  <p><code>Material::Load</code> convierte los cuatro doubles de <code>baseColorFactor</code> a <code>Vector4</code> y carga el archivo de imagen relativo al directorio del modelo. Duck tiene el material 0 y la textura 0, que referencia la imagen <code>DuckCM.png</code>. <code>Material</code> guarda el recurso, su GPU descriptor handle y <code>activeSampler</code> (LinearWrap).</p>
+  <div class="duo">
+    <figure class="listing">
+      <figcaption><span>C++ · <a href="../Models/Material.h">MaterialData</a></span></figcaption>
+      <pre><code>struct MaterialData
+{
+    Vector4 baseColorFactor;
+    BOOL hasColourTexture;
+};</code></pre>
+    </figure>
+    <figure class="listing">
+      <figcaption><span>HLSL · <a href="../Shaders/Exercise5PS.hlsl">Exercise5PS.hlsl</a></span></figcaption>
+      <pre><code>cbuffer Material : register(b1)
+{
+    float4 colour;
+    bool hasColourTex;
+};
+Texture2D colourTex : register(t0);
+SamplerState colourSamp : register(s0);
+
+float4 main(float2 coord : TEXCOORD) : SV_TARGET
+{
+    return hasColourTex ? colourTex.Sample(colourSamp, coord) * colour : colour;
+}</code></pre>
+    </figure>
+  </div>
+  <p><strong>HLSL packing.</strong> El cbuffer se organiza en filas de 16 B. Los scalars y vectors se empaquetan respetando esas filas; por ejemplo, dos <code>float3</code> consecutivos empiezan en 0 y 16. Los elementos de arrays, estructuras anidadas y columnas de matrices column-major comienzan en nuevas filas (con la alineación correspondiente). En <code>MaterialData</code> el color ocupa los bytes 0–15 y el flag los bytes 16–19. HLSL <code>bool</code> en cbuffer ocupa 32 bits, por eso C++ usa <code>BOOL</code> de 4 B.</p>
+  <p><strong>Constant buffer alignment.</strong> El tamaño del payload es 20 B. D3D12 requiere una dirección CBV alineada a 256 B y, cuando se crea una CBV en un descriptor heap, un <code>SizeInBytes</code> múltiplo de 256. El engine reserva 256 B con padding inicializado a cero y sube ese buffer al heap DEFAULT.</p>
+  <figure class="listing">
+    <figcaption><span>C++ · <a href="../Models/Material.cpp">Material::Load</a>, preparación del constant buffer</span></figcaption>
+    <pre><code>data.hasColourTexture = HasTexture();
+std::byte uploadData[D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT]{};
+std::memcpy(uploadData, &amp;data, sizeof(data));
+cBuffer = resources-&gt;CreateDefaultBuffer(uploadData, sizeof(uploadData));</code></pre>
+  </figure>
+  <p><strong>Null descriptors.</strong> Si la textura está ausente o falla la carga, <code>CreateNullTexture2DSRV</code> escribe un SRV explícito de tipo <code>TEXTURE2D</code> con formato RGBA8, un mip y recurso <code>nullptr</code>. El GPU descriptor handle sigue señalando una entrada válida. Esto cumple las reglas de resource binding Tier 1, que requieren descriptores inicializados en las tables enlazadas. El flag hace que el PS devuelva el color base directamente. Un root descriptor, en cambio, requiere una dirección GPU válida.</p>
+  <figure class="listing">
+    <figcaption><span>C++ · <a href="../Modules/ModuleShaderDescriptors.cpp">CreateNullTexture2DSRV</a>, extracto</span></figcaption>
+    <pre><code>D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+srvDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+srvDesc.Texture2D.MipLevels = 1;
+D3D12_CPU_DESCRIPTOR_HANDLE svhCPUHandle = GetCPUHandle(slot);
+mDevice-&gt;CreateShaderResourceView(nullptr, &amp;srvDesc, svhCPUHandle);</code></pre>
+  </figure>
+  <table aria-label="Tres tipos de root parameters">
+    <thead><tr><th scope="col">Root parameter</th><th scope="col">Contenido</th><th scope="col">Coste en DWORDs</th></tr></thead>
+    <tbody>
+      <tr><td>Root constants</td><td>Datos inline, p. ej. MVP.</td><td>1 por valor de 32 bits (16 para MVP).</td></tr>
+      <tr><td>Root descriptor</td><td>GPU virtual address de un buffer, p. ej. material CBV.</td><td>2</td></tr>
+      <tr><td>Descriptor table</td><td>Handle GPU al inicio de una tabla, p. ej. SRV o sampler.</td><td>1 por tabla</td></tr>
+    </tbody>
+  </table>
+  <p>La root signature tiene un límite de 64 DWORDs. El CBV del material se declara con <code>InitAsConstantBufferView(1, 0, D3D12_SHADER_VISIBILITY_PIXEL)</code> (registro b1, space 0) y se enlaza como root descriptor con <code>SetGraphicsRootConstantBufferView</code>, ocupando 2 DWORDs. Las texture SRVs se enlazan mediante descriptor tables.</p>
+  <p class="sources"><a href="Geometry_Loading.pdf#page=30">Geometry Loading, diap. 30–47</a> · <a href="../Models/Material.cpp">Material.cpp</a> · <a href="../Modules/ModuleShaderDescriptors.cpp">CreateNullTexture2DSRV</a> · <a href="../Shaders/Exercise5PS.hlsl">PS del material</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/6a53468">6a53468 · Material binding</a></p>
+</section>
+
+<section class="sheet" id="modelo" aria-labelledby="titulo-modelo">
+  <p class="overline">17 · Ejercicio 5</p>
+  <h2 id="titulo-modelo">Render del modelo e ImGuizmo</h2>
+  <p class="lede">ModuleExc5 conserva el PSO, la camera y la MVP del ejercicio 4. Recorre las meshes de un Model, enlaza el Material de cada una y graba su draw.</p>
+  <table aria-label="Root signature del ejercicio 5">
+    <thead><tr><th scope="col">Root parameter</th><th scope="col">Register</th><th scope="col">Llamada de binding</th></tr></thead>
+    <tbody>
+      <tr><td>0 · MVP</td><td><code>b0</code> (VS)</td><td><code>SetGraphicsRoot32BitConstants</code></td></tr>
+      <tr><td>1 · Material CBV</td><td><code>b1</code> (PS)</td><td><code>SetGraphicsRootConstantBufferView</code></td></tr>
+      <tr><td>2 · SRV table</td><td><code>t0</code> (PS)</td><td><code>SetGraphicsRootDescriptorTable</code></td></tr>
+      <tr><td>3 · Sampler table</td><td><code>s0</code> (PS)</td><td><code>SetGraphicsRootDescriptorTable</code></td></tr>
+    </tbody>
+  </table>
+  <figure class="listing">
+    <figcaption><span>C++ · <a href="../Modules/ModuleExc5.cpp">ModuleExc5::render</a>, bucle abreviado</span></figcaption>
+    <pre><code>// PSO, root signature, MVP, viewport, topology y descriptor heaps enlazados.
+for (const auto&amp; mesh : duckModel-&gt;GetMeshes())
+{
+    const auto&amp; material = duckModel-&gt;GetMaterials()[mesh-&gt;GetMaterialIndex()];
+    commandList-&gt;SetGraphicsRootConstantBufferView(1, material-&gt;GetCBufferGPUVirtualAddress());
+    commandList-&gt;SetGraphicsRootDescriptorTable(2, material-&gt;GetTextureGPUHandler());
+    commandList-&gt;SetGraphicsRootDescriptorTable(3, samplers-&gt;GetGPUHandle(material-&gt;GetActiveSampler()));
+    commandList-&gt;IASetVertexBuffers(0, 1, &amp;mesh-&gt;GetVertexBufferView());
+    if (mesh-&gt;HasIndeces())
+    {
+        commandList-&gt;IASetIndexBuffer(&amp;mesh-&gt;GetIndexBufferView());
+        commandList-&gt;DrawIndexedInstanced(mesh-&gt;GetNumIndices(), 1, 0, 0, 0);
+    }
+    else
+        commandList-&gt;DrawInstanced(mesh-&gt;GetNumVertices(), 1, 0, 0);
+}</code></pre>
+  </figure>
+  <p><strong>Winding order.</strong> glTF usa right-handed coordinates, +Y up y caras front-facing counter-clockwise. Con SimpleMath RH basta configurar <code>psoDesc.RasterizerState.FrontCounterClockwise = TRUE</code> para el backface culling del modelo. <code>Duck.gltf</code> declara una escala de 0.01 en el node raíz. Como aún se omiten los nodes, <code>ModuleExc5</code> inicializa su escala a 0.01 en los tres ejes.</p>
+  <figure class="listing">
+    <figcaption><span>C++ · ModuleExc5::updateModelMatrix</span></figcaption>
+    <pre><code>Matrix matrix;
+ImGuizmo::RecomposeMatrixFromComponents(translation.data(),
+    rotationDegrees.data(), scale.data(), &amp;matrix._11);
+duckModel-&gt;SetModelMatrix(matrix);</code></pre>
+  </figure>
+  <p>El panel de ImGui modifica translation, rotationDegrees y scale con <code>DragFloat3</code>, recomponiendo la model matrix al editar o resetear un valor. <code>ImGuizmo::Manipulate</code> recibe las matrices view, projection y model, y elige TRANSLATE, ROTATE o SCALE en modo LOCAL. Si cambia la matrix, <code>DecomposeMatrixToComponents</code> sincroniza los campos y <code>SetModelMatrix</code> guarda el resultado. La siguiente MVP usa <code>(duckModel-&gt;GetModelMatrix() * viewMatrix * projectionMatrix).Transpose()</code>.</p>
+  <p>El gizmo recibe las matrices de SimpleMath sin la transposición de envío a HLSL. Su origen se comprueba respecto al clip space y se desactiva con Alt durante el orbit. Los campos y el gizmo se editan incluso con el juego pausado. Al pulsar Play, <code>update(dt)</code> rota el modelo sobre Y cada 6 segundos y evita interferir durante una manipulación.</p>
+  <p class="sources"><a href="Geometry_Loading.pdf#page=48">Geometry Loading, diap. 48–53</a> · <a href="../Modules/ModuleExc5.cpp">ModuleExc5.cpp</a> · <a href="../Models/Model.h">Model.h</a> · <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/67542d0">67542d0 · Model Transform</a></p>
+</section>
+
 <section class="sheet" id="practica" aria-labelledby="titulo-practica">
-  <p class="overline">10 · Autoevaluación</p>
+  <p class="overline">18 · Autoevaluación</p>
   <h2 id="titulo-practica">Práctica de recuperación</h2>
-  <p class="lede">Reconstruye primero el recorrido del triángulo de memoria. Después compara tus respuestas con las de abajo.</p>
+  <p class="lede">Reconstruye de memoria el recorrido de los vértices, las texturas y los materiales hasta el back buffer. Después compara tus respuestas con las de abajo.</p>
   <ol>
     <li>Vuelves al back buffer 0 y el último <code>Signal</code> asociado tiene valor 7. <code>GetCompletedValue</code> devuelve 6. ¿Dónde esperas y qué reseteas después?</li>
     <li>Mueves la copia del vertex buffer y el draw a dos listas enviadas juntas. ¿Qué transición se vuelve necesaria? ¿Cuándo puedes liberar el staging?</li>
@@ -517,6 +949,11 @@ ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);</code></pre>
     <li>La matriz se ve girada o situada de forma inesperada tras cambiar el shader a <code>row_major</code>. ¿Qué revisarías en el envío desde C++?</li>
     <li>Dos triángulos escriben en el mismo píxel con profundidades 0.7 y 0.2. ¿Qué color queda con <code>LESS</code>, profundidad inicial 1 y escritura activa? ¿Qué efecto tiene dibujar la rejilla con un PSO sin depth test?</li>
     <li>Dos frames duran 12 ms y 28 ms. El juego está pausado y avanzas un frame cuyo delta real es 28 ms con escala 0.5. ¿Qué FPS muestra la media del intervalo y cuánto avanza el juego?</li>
+    <li>Una texture de 1024 × 1024 ocupa aproximadamente 128 × 128 pixels. ¿Qué mip es adecuado y qué interpola <code>MIN_MAG_MIP_LINEAR</code> si el LOD es fraccionario?</li>
+    <li>Un accessor de posiciones empieza en <code>byteOffset = 12</code> dentro de una BufferView que empieza en el byte 64, con <code>byteStride = 32</code>. ¿De qué byte del buffer lees la posición del vértice 3? ¿En qué byte de nuestro <code>Mesh::Vertex</code> array la escribes?</li>
+    <li>Una Mesh tiene cuatro vértices y seis índices glTF de 8 bits. ¿Qué tamaño y formato tendrán los buffers de GPU? ¿Qué número pasas al draw indexado?</li>
+    <li>Un material tiene color base y ninguna textura. ¿Qué bytes ocupa <code>MaterialData</code>, qué tamaño reserva su buffer y qué enlazas en los parámetros 1, 2 y 3 del ejercicio 5?</li>
+    <li>Cuando cambia la model matrix con ImGuizmo, ¿cómo actualizas los campos del panel y qué matriz envías a HLSL? ¿Por qué sigue funcionando mientras el juego está pausado?</li>
   </ol>
   <div class="answers">
     <h3>Soluciones razonadas</h3>
@@ -528,12 +965,17 @@ ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);</code></pre>
       <li><strong>Envía la MVP sin la transposición de empaquetado</strong> si cambiaste a <code>row_major</code>. Conserva <code>model * view * projection</code> y <code>mul(v, mvp)</code> para vectores fila.</li>
       <li><strong>Queda el color de 0.2.</strong> La rejilla dibujada después con depth test desactivado puede verse por encima de geometría que debería ocultarla.</li>
       <li><strong>50 FPS y 14 ms de juego.</strong> Dos frames / 0.040 s = 50 FPS. Para el paso manual, 28 ms × 0.5 = 14 ms.</li>
+      <li><strong>Mip 3.</strong> La relación es 8 texels por pixel. El filtro lineal interpola dentro de cada mip y entre el par de mips alrededor del LOD.</li>
+      <li><strong>172 B de origen, 60 B de destino.</strong> 64 + 12 + 3 × 32 = 172. El destino usa <code>sizeof(Vertex) = 20</code> y offset 0 de POSITION.</li>
+      <li><strong>VBV de 80 B, IBV de 12 B con R16_UINT.</strong> Amplías los índices de 8 a 16 bits, enlazas el IBV y llamas a <code>DrawIndexedInstanced(6, 1, 0, 0, 0)</code>.</li>
+      <li><strong>20 B de datos y 256 B de buffer.</strong> Root CBV en 1 con GPU virtual address; descriptor table 2 con null Texture2D SRV; descriptor table 3 con handle del sampler. El flag vale false.</li>
+      <li><strong>DecomposeMatrixToComponents</strong> sincroniza translation, rotationDegrees y scale. El VS recibe <code>(model * view * projection).Transpose()</code> en root constants. ImGui se procesa en preRender y la cámara en updateUnscaled, independientemente de GameTimer.</li>
     </ol>
   </div>
 </section>
 
 <section class="sheet" id="fuentes" aria-labelledby="titulo-fuentes">
-  <p class="overline">11 · Referencias</p>
+  <p class="overline">19 · Referencias</p>
   <h2 id="titulo-fuentes">Diapositivas y commits</h2>
   <p class="lede">Los enlaces a diapositivas apuntan a los PDF de <code>Theory/</code>. Cada revisión identifica un paso de la implementación y puede consultarse también con el Git local.</p>
   <table aria-label="Temario y revisiones de referencia">
@@ -545,6 +987,9 @@ ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);</code></pre>
       <tr><td><a href="4_Transformations.pptx.pdf">4 · Transformations</a></td><td><a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/88dd844">88dd844 · Triángulo con MVP</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/2b3adef">2b3adef · Depth y Debug Draw</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/9e14649">9e14649 · Refactor del ejercicio 3</a>.</td></tr>
       <tr><td><a href="16_Framerate_a_Timers.pptx.pdf">16 · Framerate</a></td><td><a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/f9969ef">f9969ef · Reloj real</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/07f98d1">07f98d1 · Reloj de juego</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/c798ddd">c798ddd · Controles y gráfica</a>.</td></tr>
       <tr><td><a href="15_Editor_Toolset.pptx.pdf">15 · Editor Toolset</a></td><td><a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/e3cca0a">e3cca0a · ModuleEditor</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/1473f7a">1473f7a · Logger</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/bf9f0a9">bf9f0a9 · Información dinámica de VRAM</a>.</td></tr>
+      <tr><td><a href="5_Textures.pdf">5 · Textures</a></td><td><a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/fcf784d">fcf784d · CreateTextureFromFile</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/eef5907">eef5907 · ModuleShaderDescriptors</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/b75df4d">b75df4d · Samplers dinámicos</a>.</td></tr>
+      <tr><td><a href="5_5_Game_Camera.pptx.pdf">5.5 · Game Camera</a></td><td><a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/e84f303">e84f303 · Camera</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/b6aff37">b6aff37 · Input trackers</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/000b5a8">000b5a8 · updateUnscaled</a>.</td></tr>
+      <tr><td><a href="Geometry_Loading.pdf">Geometry Loading and Basic Material</a></td><td><a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/0e4b568">0e4b568 · Accessors</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/db43106">db43106 · Buffers</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/6a53468">6a53468 · Material binding</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/1fee81d">1fee81d · Editor</a>. <a href="https://github.com/PabloFernandezAl01/D3D12Learn/commit/67542d0">67542d0 · Model Transform</a>.</td></tr>
     </tbody>
   </table>
   <h3>Consultar una revisión desde el repositorio</h3>
@@ -553,7 +998,7 @@ ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);</code></pre>
     <pre><code>git show 9e14649:Modules/ModuleExc3.cpp
 git show 2b3adef -- Modules/D3D12Module.cpp Modules/ModuleExc3.cpp</code></pre>
   </figure>
-  <p>El contexto del 27/11 también recoge dos cambios pendientes de commit, la cámara libre que usa delta real y la espera de alta resolución del limitador. Los fragmentos de este repaso se apoyan en las revisiones registradas en Git. La siguiente pieza del temario es <code>5_Textures.pdf</code>. <a href="../CONTEXTO_SESION.md">Contexto de sesión, §3, §10 y §11</a>.</p>
+  <p>El <a href="../Docs/PROGRESO.md">registro de progreso</a> relaciona las piezas de teoría con los dos assignments. Los ejemplos del ejercicio 5 cubren la carga y el dibujo del Duck con basic material; la siguiente pieza práctica es <a href="7_Shading_Phong.pdf">Shading Phong</a>.</p>
   <h3>Contraste con la referencia de Direct3D</h3>
   <ul>
     <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/recording-command-lists-and-bundles">Grabación de listas y reutilización de allocators</a> · Microsoft Learn</li>
