@@ -20,7 +20,7 @@ class ModuleExc5 : public Module
 
 public:
 
-    ModuleExc5(const D3D12Module* d3d12, const ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors, ModuleSampler* samplers);
+    ModuleExc5();
 
     bool init() override;
     void render() override;
@@ -49,10 +49,10 @@ private:
     ImGuizmo::OPERATION gizmoOperation = ImGuizmo::TRANSLATE;
 
     // Members from D3D12Module
-    const D3D12Module* d3d12;
-    const ModuleResources* resources;
-    ModuleShaderDescriptors* shaderDescriptors;
-    ModuleSampler* samplers;
+    const D3D12Module* d3d12 = nullptr;
+    const ModuleResources* resources = nullptr;
+    ModuleShaderDescriptors* shaderDescriptors = nullptr;
+    ModuleSampler* samplers = nullptr;
     ID3D12Device5* device = nullptr;
     ID3D12GraphicsCommandList* commandList = nullptr;
 

@@ -20,11 +20,18 @@ namespace
     constexpr char duckModelPath[] = "Assets/Models/Duck/Duck.gltf";
 }
 
-ModuleExc5::ModuleExc5(const D3D12Module* d3d12, const ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors, ModuleSampler* samplers) :
-                                                    d3d12(d3d12), resources(resources), shaderDescriptors(shaderDescriptors), samplers(samplers) {}
+ModuleExc5::ModuleExc5() = default;
 
 bool ModuleExc5::init()
 {
+    if (!app)
+        return false;
+
+    d3d12 = app->getD3D12();
+    resources = app->getResources();
+    shaderDescriptors = app->getShaderDescriptors();
+    samplers = app->getSamplers();
+
     if (!d3d12 || !resources || !shaderDescriptors || !samplers)
         return false;
 

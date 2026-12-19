@@ -17,11 +17,18 @@ namespace
     constexpr UINT mvpConstantCount = sizeof(Matrix) / sizeof(UINT32);
 }
 
-ModuleExc4::ModuleExc4(const D3D12Module* d3d12, const ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors, ModuleSampler* samplers) :
-                                                    d3d12(d3d12), resources(resources), shaderDescriptors(shaderDescriptors), samplers(samplers) {}
+ModuleExc4::ModuleExc4() = default;
 
 bool ModuleExc4::init()
 {
+    if (!app)
+        return false;
+
+    d3d12 = app->getD3D12();
+    resources = app->getResources();
+    shaderDescriptors = app->getShaderDescriptors();
+    samplers = app->getSamplers();
+
     if (!d3d12 || !resources || !shaderDescriptors || !samplers)
         return false;
 
