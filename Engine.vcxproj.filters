@@ -103,6 +103,9 @@
     <ClCompile Include="Modules\ModuleExc5.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
+    <ClCompile Include="Modules\ModuleExc6.cpp">
+      <Filter>Modules</Filter>
+    </ClCompile>
     <ClCompile Include="Modules\ModuleEditor.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
@@ -222,6 +225,9 @@
     <ClInclude Include="Modules\ModuleExc5.h">
       <Filter>Modules</Filter>
     </ClInclude>
+    <ClInclude Include="Modules\ModuleExc6.h">
+      <Filter>Modules</Filter>
+    </ClInclude>
     <ClInclude Include="Modules\ModuleEditor.h">
       <Filter>Modules</Filter>
     </ClInclude>
@@ -277,6 +283,9 @@
     <FxCompile Include="Shaders\Exercise5PS.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="Shaders\Exercise6PS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
     <FxCompile Include="Shaders\Exercise3VS.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
@@ -284,6 +293,9 @@
       <Filter>Shaders</Filter>
     </FxCompile>
     <FxCompile Include="Shaders\Exercise5VS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="Shaders\Exercise6VS.hlsl">
       <Filter>Shaders</Filter>
     </FxCompile>
   </ItemGroup>
