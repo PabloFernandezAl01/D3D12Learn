@@ -25,6 +25,8 @@ public:
     const HardwareInfo& getHardwareInfo() const { return hardwareInfo; }
     inline ID3D12Device5* getDevice() const { return mDevice.Get(); }
     inline IDXGISwapChain3* getSwapChain() const { return mSwapChain.Get(); }
+    static constexpr UINT getBackBufferCount() { return backbufferCount; }
+    inline UINT getBackBufferIndex() const { return mBackBufferIndex; }
     inline ID3D12GraphicsCommandList* getCommandList() const { return mCommandList.Get(); }
     inline ID3D12Resource* getBackBuffer() const { return mRenderTargets[mBackBufferIndex].Get(); }
     inline ID3D12CommandQueue* getCommandQueue() const { return mCommandQueue.Get(); }

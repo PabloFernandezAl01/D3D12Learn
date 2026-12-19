@@ -12,6 +12,7 @@
 #include "Modules/ModuleShaderDescriptors.h"
 #include "Modules/ModuleSampler.h"
 #include "Modules/ModuleEditor.h"
+#include "Modules/ModuleRingBuffer.h"
 #include "Utils/Logger.h"
 #include "Utils/PlatformHelpers.h"
 
@@ -31,6 +32,8 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     resources = new ModuleResources(d3d12);
     shaderDescriptors = new ModuleShaderDescriptors(d3d12);
     samplers = new ModuleSampler(d3d12);
+    ringBuffer = new ModuleRingBuffer(d3d12);
+
 
     // Renderer
     modules.push_back(d3d12);
@@ -39,6 +42,7 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     modules.push_back(resources);
     modules.push_back(shaderDescriptors);
     modules.push_back(samplers);
+    modules.push_back(ringBuffer);
 
     // Exercise 1
     //modules.push_back(new ModuleExc1(d3d12));

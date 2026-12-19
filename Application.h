@@ -20,6 +20,7 @@ class ModuleSampler;
 class ModuleEditor;
 class ModuleExc4;
 class ModuleExc5;
+class ModuleRingBuffer;
 class Logger;
 
 class Application
@@ -93,6 +94,7 @@ private:
     ModuleShaderDescriptors* shaderDescriptors = nullptr;
     ModuleSampler* samplers = nullptr;
     ModuleEditor* editor = nullptr;
+    ModuleRingBuffer* ringBuffer = nullptr;
 
     // Logger
     std::unique_ptr<Logger> logger;
