@@ -183,7 +183,7 @@ void Camera::LookAt(const Vector3& eye, const Vector3& target, const Vector3& up
 	this->eye = eye;
 }
 
-void Camera::SetPostion(const Vector3& eye)
+void Camera::SetPosition(const Vector3& eye)
 {
 	LookAt(eye, target, up);
 }

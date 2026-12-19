@@ -17,8 +17,8 @@ public:
 	void LookAt(const Vector3& eye, const Vector3& target, const Vector3& up);
 	Vector3 GetForward() const { return forward; }
 
-	void SetPostion(const Vector3& eye);
-	Vector3 GetPostion() const { return eye; }
+	void SetPosition(const Vector3& eye);
+	Vector3 GetPosition() const { return eye; }
 
 	float GetNearPlane() const { return nearPlane; }
 	void SetNearPlane(float value) { nearPlane = value; }

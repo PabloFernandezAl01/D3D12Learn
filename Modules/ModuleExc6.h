@@ -39,7 +39,6 @@ private:
     void drawEditorPanel();
     void updateModelMatrix();
 
-    Camera camera{};
 
     // Debug Draw
     std::unique_ptr<DebugDrawPass> debugDraw;
@@ -61,6 +60,12 @@ private:
 
     // Model
     std::unique_ptr<Model> duckModel;
+
+    // Scene
+    Vector3 lightDirection{};
+    Vector3 lightColour{};
+    Vector3 ambientColour{};
+    Camera camera{};
 
     // Transform component
     static constexpr std::array<float, 3> initialScale{0.01f, 0.01f, 0.01f};

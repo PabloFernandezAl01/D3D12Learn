@@ -6,6 +6,7 @@
 #include "Utils/ReadData.h"
 #include "Modules/ModuleResources.h"
 #include "Modules/ModuleShaderDescriptors.h"
+#include "Modules/ModuleRingBuffer.h"
 #include "Utils/DebugDrawPass.h"
 #include "Models/Model.h"
 #include "Models/Mesh.h"
@@ -49,6 +50,7 @@ bool ModuleExc6::init()
 {
     if (!d3d12 || !resources || !shaderDescriptors || !samplers)
         return false;
+
 
     device = d3d12->getDevice();
     commandList = d3d12->getCommandList();
@@ -210,7 +212,7 @@ void ModuleExc6::render()
     // 3.- SET ROOT SIGNATURE
     commandList->SetGraphicsRootSignature(rootSignature.Get());
 
-    // 4.- ASSIGN THE MVP AS ROOT CONSTANTS
+    // 4.- MVP
 
         // 4.1.- VIEW MATRIX
         const Matrix viewMatrix = camera.GetViewMatrix();
@@ -221,6 +223,22 @@ void ModuleExc6::render()
         // 4.3.- TRANSPOSE to ensure column-major memory compatibility with HLSL
         const Matrix mvp = (duckModel->GetModelMatrix() * viewMatrix * projectionMatrix).Transpose();
         commandList->SetGraphicsRoot32BitConstants(0, mvpConstantCount, &mvp, 0);
+
+    // 5.- CONFIGURE PER FRAME DATA
+
+        PerFrame perFrame{};
+
+        // 5.1 LIGHT
+        perFrame.lightColour = lightColour;
+        perFrame.lightDirection = lightDirection;
+
+        // 5.1 AMBIENT COLOR
+        perFrame.ambientColour = ambientColour;
+
+        // 5.2 CAMERA
+        perFrame.cameraPosition = camera.GetPosition();
+
+
 
     // 5.- VIEWPORT & SCISSOR
 
@@ -258,10 +276,10 @@ void ModuleExc6::render()
             // commandList->SetGraphicsRootConstantBufferView(1, gpuVirtualAddress);
 
             // 8.4.- BIND SRV TABLE
-            commandList->SetGraphicsRootDescriptorTable(2, material.get()->GetTextureGPUHandler());
+            commandList->SetGraphicsRootDescriptorTable(3, material.get()->GetTextureGPUHandler());
 
             // 8.5.- BIND SAMPLERS TABLE
-            commandList->SetGraphicsRootDescriptorTable(3, samplers->GetGPUHandle(material.get()->GetActiveSampler()));
+            commandList->SetGraphicsRootDescriptorTable(4, samplers->GetGPUHandle(material.get()->GetActiveSampler()));
 
         // 9.- SET VERTEX BUFFER
         commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
@@ -318,26 +336,29 @@ void ModuleExc6::updateUnscaled(float dt)
 bool ModuleExc6::createRootSignature()
 {
     // 1.- Root parameters
-    const int nParameters = 4;
+    const int nParameters = 5;
     CD3DX12_ROOT_PARAMETER rootParameters[nParameters]{};
+
+    CD3DX12_DESCRIPTOR_RANGE srvRange{};
+    srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0);
+
+    CD3DX12_DESCRIPTOR_RANGE samplersRange{};
+    samplersRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0);
 
         // 1.1.- MVP MATRIX as Root Constants
         rootParameters[0].InitAsConstants(mvpConstantCount, 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
 
-        // 1.2.- MATERIAL CBUFFER
-        rootParameters[1].InitAsConstantBufferView(1, 0, D3D12_SHADER_VISIBILITY_PIXEL);
+        // 1.2.- PerInstance Buffer
+        rootParameters[1].InitAsConstantBufferView(1, 0, D3D12_SHADER_VISIBILITY_ALL);
 
-        // 1.3.- SRV range
-        CD3DX12_DESCRIPTOR_RANGE srvRange{};
-        srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0); // 1 SRV at t0, space 0
+        // 1.3.- PerFrame Buffer
+        rootParameters[2].InitAsConstantBufferView(2, 0, D3D12_SHADER_VISIBILITY_ALL);
 
-        // 1.4.- Samplers range
-        CD3DX12_DESCRIPTOR_RANGE samplersRange{};
-        samplersRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0); // 1 Sampler at s0, space 0
+        // 1.4.- Diffuse texture
+        rootParameters[3].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
 
-        // 1.5.- Create the tables
-        rootParameters[2].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
-        rootParameters[3].InitAsDescriptorTable(1, &samplersRange, D3D12_SHADER_VISIBILITY_PIXEL);
+        // 1.5.- Texture sampler
+        rootParameters[4].InitAsDescriptorTable(1, &samplersRange, D3D12_SHADER_VISIBILITY_PIXEL); 
 
     // 2.- Root Signature
     CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
