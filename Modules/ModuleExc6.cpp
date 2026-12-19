@@ -18,6 +18,28 @@ namespace
 {
     constexpr UINT mvpConstantCount = sizeof(Matrix) / sizeof(UINT32);
     constexpr char duckModelPath[] = "Assets/Models/Duck/Duck.gltf";
+
+    struct PerInstance
+    {
+        Matrix modelMat;
+        Matrix normalMat;
+        Material::PhongMaterialData material{};
+    };
+
+    struct PerFrame
+    {
+        Vector3 lightDirection = Vector3::UnitX;
+        float pad0{};
+        Vector3 lightColour = Vector3::One;
+        float pad1{};
+        Vector3 ambientColour = Vector3::Zero;
+        float pad2{};
+        Vector3 cameraPosition = Vector3::Zero;
+        float pad3{};
+    };
+
+    static_assert(sizeof(PerInstance) == 160);
+    static_assert(sizeof(PerFrame) == 64);
 }
 
 ModuleExc6::ModuleExc6(const D3D12Module* d3d12, const ModuleResources* resources, ModuleShaderDescriptors* shaderDescriptors, ModuleSampler* samplers) :
@@ -229,10 +251,11 @@ void ModuleExc6::render()
             const auto& material = duckModel->GetMaterials()[mesh->GetMaterialIndex()];
 
             // 8.2 OBTAIN THE GPU ADDRESS
-            const auto& gpuVirtualAddress = material.get()->GetCBufferGPUVirtualAddress();
+            // TODO: Allocate and bind PerInstance from ModuleRingBuffer.
+            // const auto& gpuVirtualAddress = material.get()->GetCBufferGPUVirtualAddress();
 
             // 8.3 LINK IT WITH THE ROOT PARAMETER
-            commandList->SetGraphicsRootConstantBufferView(1, gpuVirtualAddress);
+            // commandList->SetGraphicsRootConstantBufferView(1, gpuVirtualAddress);
 
             // 8.4.- BIND SRV TABLE
             commandList->SetGraphicsRootDescriptorTable(2, material.get()->GetTextureGPUHandler());
@@ -244,6 +267,8 @@ void ModuleExc6::render()
         commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
 
         // 10.- DRAW CALL
+        // TODO: Re-enable drawing when the material CBV at b1 is bound.
+        /*
         if (mesh->HasIndeces())
         {
             // 10.1.- SET INDEX BUFFER
@@ -252,6 +277,7 @@ void ModuleExc6::render()
         }
         else
             commandList->DrawInstanced(mesh->GetNumVertices(), 1, 0, 0);
+        */
     }
 
     // ---------------------------------------------------------------------------- //
@@ -345,7 +371,8 @@ bool ModuleExc6::createPSO()
 
     // Create the input layout descriptor
     D3D12_INPUT_ELEMENT_DESC layout[] = { {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-                                          {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT , 0, D3D12_APPEND_ALIGNED_ELEMENT , D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA , 0} };
+                                          {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT , 0, D3D12_APPEND_ALIGNED_ELEMENT , D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA , 0},
+                                          {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT , 0, D3D12_APPEND_ALIGNED_ELEMENT , D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA , 0} };
 
     // Assing it to the PSO
     psoDesc.InputLayout = { layout, sizeof(layout) / sizeof(D3D12_INPUT_ELEMENT_DESC) };

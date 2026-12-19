@@ -142,12 +142,16 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
     loadAccessorData(vertexData + offsetof(Vertex, texCoord0), sizeof(Vector2), sizeof(Vertex), numVertices, model, primitive.attributes, "TEXCOORD_0");
         // TO-DO: Log if there were any errors trying to load the UVs
 
-    // 6.- Upload the vertex data to a DEFAULT buffer heap
+    // 6.- Try to load the normals in vertexData.normal (here we are using the second overload of loadAccessorData)
+    loadAccessorData(vertexData + offsetof(Vertex, normal), sizeof(Vector3), sizeof(Vertex), numVertices, model, primitive.attributes, "NORMAL");
+        // TO-DO: Log if there were any errors trying to load the normals
+
+    // 7.- Upload the vertex data to a DEFAULT buffer heap
     vertexBuffer = resources->CreateDefaultBuffer(vertices.data(), vertices.size() * sizeof(Vertex), resourceNamePrefix + L" Vertex Buffer");
     if (!vertexBuffer)
         return false;
 
-    // 7.- Create the view
+    // 8.- Create the view
     vertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
     vertexBufferView.StrideInBytes = sizeof(Vertex);
     vertexBufferView.SizeInBytes = numVertices * sizeof(Vertex);

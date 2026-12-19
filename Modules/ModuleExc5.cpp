@@ -227,10 +227,11 @@ void ModuleExc5::render()
             const auto& material = duckModel->GetMaterials()[mesh->GetMaterialIndex()];
 
             // 8.2 OBTAIN THE GPU ADDRESS
-            const auto& gpuVirtualAddress = material.get()->GetCBufferGPUVirtualAddress();
+            // TODO: Restore an Exercise 5 material constant buffer.
+            // const auto& gpuVirtualAddress = material.get()->GetCBufferGPUVirtualAddress();
 
             // 8.3 LINK IT WITH THE ROOT PARAMETER
-            commandList->SetGraphicsRootConstantBufferView(1, gpuVirtualAddress);
+            // commandList->SetGraphicsRootConstantBufferView(1, gpuVirtualAddress);
 
             // 8.4.- BIND SRV TABLE
             commandList->SetGraphicsRootDescriptorTable(2, material.get()->GetTextureGPUHandler());
@@ -242,6 +243,8 @@ void ModuleExc5::render()
         commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
 
         // 10.- DRAW CALL
+        // TODO: Re-enable drawing when the material CBV at b1 is bound.
+        /*
         if (mesh->HasIndeces())
         {
             // 10.1.- SET INDEX BUFFER
@@ -250,6 +253,7 @@ void ModuleExc5::render()
         }
         else
             commandList->DrawInstanced(mesh->GetNumVertices(), 1, 0, 0);
+        */
     }
 
     // ---------------------------------------------------------------------------- //

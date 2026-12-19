@@ -8,8 +8,7 @@
 
 Material::Material() {};
 
-bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRoughness& material,
-    const std::filesystem::path& modelDirectory, const std::wstring& resourceNamePrefix)
+bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRoughness& material, const std::filesystem::path& modelDirectory, const std::wstring& resourceNamePrefix)
 {
 	const ModuleResources* resources = app ? app->getResources() : nullptr;
 	if (!resources)
@@ -20,7 +19,7 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 		return false;
 
 	// 1.- Store the color (from std::vector<double> to SimpleMath::Vector4)
-	data.baseColorFactor = Vector4
+	phongData.diffuseColour = Vector4
 	(
 		float(material.baseColorFactor[0]), // R
 		float(material.baseColorFactor[1]), // G
@@ -47,13 +46,12 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 		if (!image.uri.empty())
 		{
 			const auto texturePath = modelDirectory / image.uri;
-			baseColorTex = resources->CreateTextureFromFile(texturePath.wstring(),
-				resourceNamePrefix + L" Base Color Texture - " + texturePath.filename().wstring());
+			diffuseColorTex = resources->CreateTextureFromFile(texturePath.wstring(), resourceNamePrefix + L" Diffuse Color Texture - " + texturePath.filename().wstring());
 
-			if (baseColorTex)
+			if (diffuseColorTex)
 			{
 				// 2.3 Create the SRV from the texture and store it's GPU handler
-				UINT textureHeapSlot = shaderDescriptors->CreateSRV(baseColorTex.Get());
+				UINT textureHeapSlot = shaderDescriptors->CreateSRV(diffuseColorTex.Get());
 				if (textureHeapSlot == UINT_MAX)
 					return false;
 
@@ -72,19 +70,7 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 		texGPUHandler = shaderDescriptors->GetGPUHandle(textureHeapSlot);
 	}
 
-	data.hasColourTexture = HasTexture();
+	phongData.hasDiffuseTex = HasTexture();
 
-	// 3.- Create a 256 bytes size buffer and copy our material data into it
-	std::byte uploadData[D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT]{};
-	std::memcpy(uploadData, &data, sizeof(data));
-
-	// 4.- Create the constant buffer with our material information
-	cBuffer = resources->CreateDefaultBuffer(uploadData, sizeof(uploadData), resourceNamePrefix + L" Constant Buffer");
-
-	return cBuffer != nullptr;
-}
-
-D3D12_GPU_VIRTUAL_ADDRESS Material::GetCBufferGPUVirtualAddress() const
-{
-	return cBuffer->GetGPUVirtualAddress();
+	return true;
 }
