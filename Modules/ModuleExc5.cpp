@@ -47,6 +47,9 @@ bool ModuleExc5::init()
     if (!duckModel->Load(duckModelPath))
         return false;
 
+    shaderDescriptors->GetHeap()->SetName(L"Shader Resources Descriptor Heap");
+    samplers->GetHeap()->SetName(L"Sampler Descriptor Heap");
+
     updateModelMatrix();
 
     // 4.- Init camera
@@ -319,6 +322,7 @@ bool ModuleExc5::createRootSignature()
     if (FAILED(device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&rootSignature))))
         return false;
 
+    rootSignature->SetName(L"Exercise 5 Root Signature");
     return true;
 }
 
@@ -358,5 +362,9 @@ bool ModuleExc5::createPSO()
     psoDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
     psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
 
-    return SUCCEEDED(device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso)));
+    if (FAILED(device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso))))
+        return false;
+
+    pso->SetName(L"Exercise 5 PSO");
+    return true;
 }

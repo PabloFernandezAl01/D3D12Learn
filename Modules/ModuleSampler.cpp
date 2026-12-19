@@ -44,7 +44,7 @@ void ModuleSampler::CreateDefaultSamplers()
         desc.AddressV = addressMode;
         desc.AddressW = addressMode;
         desc.MaxAnisotropy = 1;
-        desc.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+        desc.ComparisonFunc = D3D12_COMPARISON_FUNC_NONE;
         desc.MaxLOD = D3D12_FLOAT32_MAX;
         mDevice->CreateSampler(&desc, GetCPUHandle(static_cast<int>(type)));
     };

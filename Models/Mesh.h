@@ -16,7 +16,7 @@ public:
 
    Mesh();
 
-   bool Load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::string& name);
+   bool Load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::string& name, const std::wstring& resourceNamePrefix);
    const std::string& GetName() const { return name; }
 
    inline const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView() const { return vertexBufferView; }

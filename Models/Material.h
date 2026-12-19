@@ -5,6 +5,7 @@
 #include "Modules/ModuleSampler.h"
 
 #include <filesystem>
+#include <string>
 
 class ID3D12Resource;
 
@@ -22,7 +23,7 @@ public:
     Material();
 
     bool Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRoughness& material,
-        const std::filesystem::path& modelDirectory);
+        const std::filesystem::path& modelDirectory, const std::wstring& resourceNamePrefix);
 
     // This covers 2 cases: 
     // 1.- The material hasn't any associated texture

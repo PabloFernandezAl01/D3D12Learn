@@ -4,6 +4,7 @@
 #include "Application.h"
 
 #include <cmath>
+#include <string>
 
 D3D12Module::D3D12Module(HWND hWnd, uint64_t width, uint64_t height) : mWidth(width), mHeight(height), hWnd(hWnd)
 {
@@ -30,7 +31,10 @@ bool D3D12Module::init()
     mFactory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&mAdapter));
 
     // 4.- Creates the device from de adapter with Feature Level 12
-    D3D12CreateDevice(mAdapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&mDevice));
+    if (FAILED(D3D12CreateDevice(mAdapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&mDevice))))
+        return false;
+
+    mDevice->SetName(L"D3D12 Device");
 
     // 5.- Create Command Queue
     if (!createCommandQueue())
@@ -47,6 +51,8 @@ bool D3D12Module::init()
     // 8.- Create Fence
     if (FAILED(mDevice->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&mFence))))
         return false;
+
+    mFence->SetName(L"Frame Fence");
 
     // 9.- Swap chain
     if (!createSwapChain())
@@ -115,7 +121,11 @@ bool D3D12Module::createCommandQueue()
     queueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
 
     // 2.- Command Queue
-    return SUCCEEDED((mDevice->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&mCommandQueue))));
+    if (FAILED(mDevice->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&mCommandQueue))))
+        return false;
+
+    mCommandQueue->SetName(L"Command Queue");
+    return true;
 }
 
 bool D3D12Module::createCommandAllocators()
@@ -124,6 +134,8 @@ bool D3D12Module::createCommandAllocators()
     {
         if (FAILED((mDevice->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&mCommandAllocators[i])))))
             return false;
+
+        mCommandAllocators[i]->SetName((L"Command Allocator " + std::to_wstring(i)).c_str());
     }
 
     return true;
@@ -138,8 +150,7 @@ bool D3D12Module::createCommandList()
     if (FAILED((mCommandList->Close())))
         return false;
 
-    // 2.- Give it a name (don't now what is this for)
-    mCommandList->SetName(L"Red boring screen");
+    mCommandList->SetName(L"Command List");
 
     return true;
 }
@@ -154,9 +165,15 @@ bool D3D12Module::createDescriptorHeaps()
     if (FAILED(mDevice->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&mRtvHeap))))
         return false;
 
+    mRtvHeap->SetName(L"RTV Descriptor Heap");
+
     heapDesc.NumDescriptors = 1;
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
-    return SUCCEEDED(mDevice->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&mDsvHeap)));
+    if (FAILED(mDevice->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&mDsvHeap))))
+        return false;
+
+    mDsvHeap->SetName(L"DSV Descriptor Heap");
+    return true;
 }
 
 bool D3D12Module::createRenderTargetViews()
@@ -171,6 +188,7 @@ bool D3D12Module::createRenderTargetViews()
         if (FAILED(mSwapChain->GetBuffer(n, IID_PPV_ARGS(&mRenderTargets[n]))))
             return false;
 
+        mRenderTargets[n]->SetName((L"Back Buffer " + std::to_wstring(n)).c_str());
         mDevice->CreateRenderTargetView(mRenderTargets[n].Get(), nullptr, rtvHandle);
         rtvHandle.ptr += rtvDescriptorSize;
     }
@@ -193,6 +211,7 @@ bool D3D12Module::createDepthStencilView()
     if (!SUCCEEDED(mDevice->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_DEPTH_WRITE, &clearValue, IID_PPV_ARGS(&depthStencilBuffer))))
         return false;
 
+    depthStencilBuffer->SetName(L"Depth Stencil Buffer");
     mDevice->CreateDepthStencilView(depthStencilBuffer.Get(), nullptr, getDSVDescriptor());
 
     return true;

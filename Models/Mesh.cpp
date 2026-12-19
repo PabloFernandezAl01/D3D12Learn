@@ -102,7 +102,8 @@ namespace
 
 Mesh::Mesh() {}
 
-bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primitive, const std::string& name)
+bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primitive,
+    const std::string& name, const std::wstring& resourceNamePrefix)
 {
     const ModuleResources* resources = app ? app->getResources() : nullptr;
     if (!resources)
@@ -145,6 +146,8 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
     vertexBuffer = resources->CreateDefaultBuffer(vertices.data(), vertices.size() * sizeof(Vertex));
     if (!vertexBuffer)
         return false;
+
+    vertexBuffer->SetName((resourceNamePrefix + L" Vertex Buffer").c_str());
 
     // 7.- Create the view
     vertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
@@ -206,6 +209,8 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
     indexBuffer = resources->CreateDefaultBuffer(indices.get(), numIndices * static_cast<size_t>(indexElementSize));
     if (!indexBuffer)
         return false;
+
+    indexBuffer->SetName((resourceNamePrefix + L" Index Buffer").c_str());
 
     // 7.- Fill the index buffer view
     indexBufferView.BufferLocation = indexBuffer->GetGPUVirtualAddress();
