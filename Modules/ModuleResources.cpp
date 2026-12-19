@@ -21,9 +21,13 @@ bool ModuleResources::init()
 	if (FAILED((d3d12->getDevice()->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&mCommandAllocator)))))
 		return false;
 
+	mCommandAllocator->SetName(L"Module Resources Command Allocator");
+
 	// 2.- Create the command list
 	if (FAILED((d3d12->getDevice()->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, mCommandAllocator.Get(), nullptr, IID_PPV_ARGS(&mCommandList)))))
 		return false;
+
+	mCommandList->SetName(L"Module Resources Command List");
 
 	// 3.- Close the command list for now
 	if (FAILED((mCommandList->Close())))
@@ -40,7 +44,7 @@ bool ModuleResources::cleanUp()
 	return true;
 }
 
-ComPtr<ID3D12Resource> ModuleResources::CreateUploadBuffer(const void* data, size_t bufferSize) const
+ComPtr<ID3D12Resource> ModuleResources::CreateUploadBuffer(const void* data, size_t bufferSize, const std::wstring& resourceName) const
 {
 	// 1.- Create the buffer
 	ComPtr<ID3D12Resource> buffer{};
@@ -63,6 +67,8 @@ ComPtr<ID3D12Resource> ModuleResources::CreateUploadBuffer(const void* data, siz
 	)))
 		return nullptr;
 
+	buffer->SetName(resourceName.c_str());
+
 	// 5.- Map the buffer: get a CPU pointer to its memory
 	CD3DX12_RANGE readRange(0, 0); // We won't read from it, so range is (0,0)
 	BYTE* bufferPtr = nullptr;
@@ -79,7 +85,7 @@ ComPtr<ID3D12Resource> ModuleResources::CreateUploadBuffer(const void* data, siz
 	return buffer;
 }
 
-ComPtr<ID3D12Resource> ModuleResources::CreateDefaultBuffer(const void* data, size_t bufferSize) const
+ComPtr<ID3D12Resource> ModuleResources::CreateDefaultBuffer(const void* data, size_t bufferSize, const std::wstring& resourceName) const
 {
 	// A) CREATE DEFAULT BUFFER (DEFAULT TYPE)
 
@@ -103,8 +109,10 @@ ComPtr<ID3D12Resource> ModuleResources::CreateDefaultBuffer(const void* data, si
 		)))
 			return nullptr;
 
+		defaultBuffer->SetName(resourceName.c_str());
+
 	// B) CREATE STAGING BUFFER (UPLOAD TYPE)
-	ComPtr<ID3D12Resource> stagingBuffer = CreateUploadBuffer(data, bufferSize);
+	ComPtr<ID3D12Resource> stagingBuffer = CreateUploadBuffer(data, bufferSize, resourceName + L" Staging Buffer");
 	if (!stagingBuffer)
 		return nullptr;
 
@@ -136,7 +144,7 @@ ComPtr<ID3D12Resource> ModuleResources::CreateDefaultBuffer(const void* data, si
 	return defaultBuffer;
 }
 
-ComPtr<ID3D12Resource> ModuleResources::CreateTextureFromFile(const std::wstring& filePath) const
+ComPtr<ID3D12Resource> ModuleResources::CreateTextureFromFile(const std::wstring& filePath, const std::wstring& resourceName) const
 {
 	DirectX::ScratchImage image;
 
@@ -180,6 +188,8 @@ ComPtr<ID3D12Resource> ModuleResources::CreateTextureFromFile(const std::wstring
 	if (FAILED(CreateTexture(d3d12->getDevice(), image.GetMetadata(), texture.GetAddressOf())))
 		return nullptr;
 
+	texture->SetName(resourceName.c_str());
+
 	// 5.- Ensure that the subresources data to map to the staging buffer follows the copy footprint rules
 	std::vector<D3D12_SUBRESOURCE_DATA> subResources;
 	if (FAILED(PrepareUpload
@@ -214,6 +224,8 @@ ComPtr<ID3D12Resource> ModuleResources::CreateTextureFromFile(const std::wstring
 	{
 		return nullptr;
 	}
+
+	stagingBuffer->SetName((resourceName + L" Staging Buffer").c_str());
 
 	// 7.- Two steps in one call:
 		// A.- Copies the texture data to the staging buffer (Map & UnMap)

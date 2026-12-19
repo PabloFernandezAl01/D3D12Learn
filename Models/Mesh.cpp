@@ -143,11 +143,9 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
         // TO-DO: Log if there were any errors trying to load the UVs
 
     // 6.- Upload the vertex data to a DEFAULT buffer heap
-    vertexBuffer = resources->CreateDefaultBuffer(vertices.data(), vertices.size() * sizeof(Vertex));
+    vertexBuffer = resources->CreateDefaultBuffer(vertices.data(), vertices.size() * sizeof(Vertex), resourceNamePrefix + L" Vertex Buffer");
     if (!vertexBuffer)
         return false;
-
-    vertexBuffer->SetName((resourceNamePrefix + L" Vertex Buffer").c_str());
 
     // 7.- Create the view
     vertexBufferView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
@@ -206,11 +204,9 @@ bool Mesh::Load(const tinygltf::Model& model, const tinygltf::Primitive& primiti
     }
 
     // 6.- Upload the indices to a default-heap buffer
-    indexBuffer = resources->CreateDefaultBuffer(indices.get(), numIndices * static_cast<size_t>(indexElementSize));
+    indexBuffer = resources->CreateDefaultBuffer(indices.get(), numIndices * static_cast<size_t>(indexElementSize), resourceNamePrefix + L" Index Buffer");
     if (!indexBuffer)
         return false;
-
-    indexBuffer->SetName((resourceNamePrefix + L" Index Buffer").c_str());
 
     // 7.- Fill the index buffer view
     indexBufferView.BufferLocation = indexBuffer->GetGPUVirtualAddress();

@@ -47,12 +47,11 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 		if (!image.uri.empty())
 		{
 			const auto texturePath = modelDirectory / image.uri;
-			baseColorTex = resources->CreateTextureFromFile(texturePath.wstring());
+			baseColorTex = resources->CreateTextureFromFile(texturePath.wstring(),
+				resourceNamePrefix + L" Base Color Texture - " + texturePath.filename().wstring());
 
 			if (baseColorTex)
 			{
-				baseColorTex->SetName((resourceNamePrefix + L" Base Color Texture - " + texturePath.filename().wstring()).c_str());
-
 				// 2.3 Create the SRV from the texture and store it's GPU handler
 				UINT textureHeapSlot = shaderDescriptors->CreateSRV(baseColorTex.Get());
 				if (textureHeapSlot == UINT_MAX)
@@ -80,12 +79,9 @@ bool Material::Load(const tinygltf::Model& model, const tinygltf::PbrMetallicRou
 	std::memcpy(uploadData, &data, sizeof(data));
 
 	// 4.- Create the constant buffer with our material information
-	cBuffer = resources->CreateDefaultBuffer(uploadData, sizeof(uploadData));
-	if (!cBuffer)
-		return false;
+	cBuffer = resources->CreateDefaultBuffer(uploadData, sizeof(uploadData), resourceNamePrefix + L" Constant Buffer");
 
-	cBuffer->SetName((resourceNamePrefix + L" Constant Buffer").c_str());
-	return true;
+	return cBuffer != nullptr;
 }
 
 D3D12_GPU_VIRTUAL_ADDRESS Material::GetCBufferGPUVirtualAddress() const

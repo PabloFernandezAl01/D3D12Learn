@@ -16,9 +16,9 @@ public:
     bool init() override;
     bool cleanUp() override;
 
-    ComPtr<ID3D12Resource> CreateUploadBuffer(const void* data, size_t bufferSize) const;
-    ComPtr<ID3D12Resource> CreateDefaultBuffer(const void* data, size_t bufferSize) const;
-    ComPtr<ID3D12Resource> CreateTextureFromFile(const std::wstring& filePath) const;
+    ComPtr<ID3D12Resource> CreateUploadBuffer(const void* data, size_t bufferSize, const std::wstring& resourceName = L"Upload Buffer") const;
+    ComPtr<ID3D12Resource> CreateDefaultBuffer(const void* data, size_t bufferSize, const std::wstring& resourceName = L"Default Buffer") const;
+    ComPtr<ID3D12Resource> CreateTextureFromFile(const std::wstring& filePath, const std::wstring& resourceName = L"Texture") const;
 
 private:
 
