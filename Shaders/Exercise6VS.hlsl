@@ -3,11 +3,10 @@ cbuffer Transforms : register(b0)
     float4x4 mvp;
 };
 
-struct PhongMaterialData
+struct PBRPhongMaterialData
 {
     float4 diffuseColour;
-    float Kd;
-    float Ks;
+    float3 specularColour;
     float shininess;
     bool hasDiffuseTex;
 };
@@ -16,7 +15,7 @@ cbuffer PerInstance : register(b1)
 {
     float4x4 modelMat;
     float4x4 normalMat;
-    PhongMaterialData material;
+    PBRPhongMaterialData material;
 };
 
 struct VertexOutput

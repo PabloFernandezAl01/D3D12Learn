@@ -13,13 +13,15 @@ class Material
 {
 public:
 
-    struct PhongMaterialData
+    struct PBRPhongMaterialData
     {
         Vector4 diffuseColour;
-        float Kd = 0.8f;
-        float Ks = 0.2f;
+
+        Vector3 specularColour{ 0.04f, 0.04f, 0.04f };
         float shininess = 32.0f;
+
         BOOL hasDiffuseTex = FALSE;
+        float padding[3]{};
     };
 
     Material();
@@ -39,15 +41,14 @@ public:
 
 
     // ----------------------- PHONG GETTERS & SETTERS ------------------------ //
-    const PhongMaterialData& GetPhongData() const { return phongData; }
+    const PBRPhongMaterialData& GetPBRPhongData() const { return phongData; }
 
     void SetDiffuseColor(const Vector4& color) { phongData.diffuseColour = color; }
 
-    void SetKd(float kd) { phongData.Kd = kd; }
-
-    void SetKs(float ks) { phongData.Ks = ks; }
+    void SetSpecularColor(const Vector3& color) { phongData.specularColour = color; }
 
     void SetShininess(float shininess) { phongData.shininess = shininess; }
+
     void SetUseTexture(bool enabled) { phongData.hasDiffuseTex = enabled && HasTexture(); }
 
     // ----------------------------------------------------------------------- //
@@ -55,7 +56,7 @@ public:
 private:
 
     std::string name;
-    PhongMaterialData phongData{};
+    PBRPhongMaterialData phongData{};
 
     // Texture
     ComPtr<ID3D12Resource> diffuseColorTex;

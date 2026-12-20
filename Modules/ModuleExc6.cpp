@@ -24,7 +24,7 @@ namespace
     {
         Matrix modelMat;
         Matrix normalMat;
-        Material::PhongMaterialData material{};
+        Material::PBRPhongMaterialData material{};
     };
 
     struct PerFrame
@@ -39,7 +39,7 @@ namespace
         float pad3{};
     };
 
-    static_assert(sizeof(PerInstance) == 160);
+    static_assert(sizeof(PerInstance) == 176);
     static_assert(sizeof(PerFrame) == 64);
 }
 
@@ -222,22 +222,19 @@ void ModuleExc6::drawEditorPanel()
         ImGui::PushID(static_cast<int>(materialIndex));
         if (ImGui::CollapsingHeader(materialLabel.c_str(), ImGuiTreeNodeFlags_DefaultOpen))
         {
-            auto phongData = material->GetPhongData();
+            auto phongData = material->GetPBRPhongData();
 
             if (ImGui::ColorEdit3("Diffuse Colour", &phongData.diffuseColour.x, ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_Uint8))
                 material->SetDiffuseColor(phongData.diffuseColour);
+
+            if (ImGui::ColorEdit3("Specular Colour", &phongData.specularColour.x, ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_Uint8))
+                material->SetSpecularColor(phongData.specularColour);
 
             bool useTexture = phongData.hasDiffuseTex != FALSE;
             ImGui::BeginDisabled(!material->HasTexture());
             if (ImGui::Checkbox("Use Texture", &useTexture))
                 material->SetUseTexture(useTexture);
             ImGui::EndDisabled();
-
-            if (ImGui::DragFloat("Kd", &phongData.Kd, 0.01f, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp))
-                material->SetKd(phongData.Kd);
-
-            if (ImGui::DragFloat("Ks", &phongData.Ks, 0.01f, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp))
-                material->SetKs(phongData.Ks);
 
             if (ImGui::DragFloat("Shininess", &phongData.shininess, 0.5f, 1.0f, 256.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp))
                 material->SetShininess(phongData.shininess);
@@ -321,20 +318,20 @@ void ModuleExc6::render()
         // 5.4 BIND IT TO THE ROOT PARAMETER 2
         commandList->SetGraphicsRootConstantBufferView(2, gpuVirtualAddress);
 
-    // 5.- VIEWPORT & SCISSOR
+    // 6.- VIEWPORT & SCISSOR
 
-        // 5.1.- Set Viewport
+        // 6.1.- Set Viewport
         const D3D12_VIEWPORT viewport = { 0.0f, 0.0f, winWidth, winHeight, 0.0f, 1.0f };
         commandList->RSSetViewports(1, &viewport);
 
-        // 5.2.- Set Scissor
+        // 6.2.- Set Scissor
         const D3D12_RECT scissor = { 0, 0, static_cast<LONG>(winWidth), static_cast<LONG>(winHeight) };
         commandList->RSSetScissorRects(1, &scissor);
 
-    // 6.- PRIMITIVE TOPOLOGY
+    // 7.- PRIMITIVE TOPOLOGY
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-    // 7.- SET DESCRIPTOR HEAPS (SAMPLERS HEAP AND SRV HEAP)
+    // 8.- SET DESCRIPTOR HEAPS (SAMPLERS HEAP AND SRV HEAP)
     ID3D12DescriptorHeap* descriptorHeaps[] = { shaderDescriptors->GetHeap(), samplers->GetHeap() };
     commandList->SetDescriptorHeaps(2, descriptorHeaps);
 
@@ -346,42 +343,42 @@ void ModuleExc6::render()
     {
         PerInstance perInstance{};
 
-        // 8.- CONFIGURE THE MATERIAL
+        // 9.- CONFIGURE THE MATERIAL
         if (mesh->GetMaterialIndex() >= 0)
         {
-            // 8.1 GET THE MATERIAL OF THE MESH
+            // 9.1 GET THE MATERIAL OF THE MESH
             auto& material = duckModel->GetMaterials()[mesh->GetMaterialIndex()];
 
-            // 8.2.- BIND SRV TABLE
+            // 9.2.- BIND SRV TABLE
             commandList->SetGraphicsRootDescriptorTable(3, material.get()->GetTextureGPUHandler());
 
-            // 8.3.- BIND SAMPLERS TABLE
+            // 9.3.- BIND SAMPLERS TABLE
             commandList->SetGraphicsRootDescriptorTable(4, samplers->GetGPUHandle(material.get()->GetActiveSampler()));
 
-            perInstance.material = material.get()->GetPhongData();
+            perInstance.material = material.get()->GetPBRPhongData();
         }
 
-        // 9.- CONFIGURE PER INSTANCE DATA
+        // 10.- CONFIGURE PER INSTANCE DATA
 
-            // 9.1 NORMAL AND MODEL MATRIX
+            // 10.1 NORMAL AND MODEL MATRIX
             const Matrix modelMatrix = duckModel->GetModelMatrix();
             const Matrix normalMatrix = modelMatrix.Invert().Transpose();
             perInstance.modelMat = modelMatrix.Transpose();
             perInstance.normalMat = normalMatrix.Transpose();
 
-            // 9.2 ALLOCATE PER INSTANCE IN BUFFER MEMORY
+            // 10.2 ALLOCATE PER INSTANCE IN BUFFER MEMORY
             auto perInstanceGpuVirtualAddress = ringBuffer->allocBuffer(&perInstance, sizeof(PerInstance));
 
-            // 9.3 BIND IT TO THE ROOT PARAMETER 1
+            // 10.3 BIND IT TO THE ROOT PARAMETER 1
             commandList->SetGraphicsRootConstantBufferView(1, perInstanceGpuVirtualAddress);
 
-        // 10.- SET VERTEX BUFFER
+        // 11.- SET VERTEX BUFFER
         commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
 
-        // 11.- DRAW CALL
+        // 12.- DRAW CALL
         if (mesh->HasIndeces())
         {
-            // 11.1.- SET INDEX BUFFER
+            // 12.1.- SET INDEX BUFFER
             commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
             commandList->DrawIndexedInstanced(mesh->GetNumIndices(), 1, 0, 0, 0);
         }
@@ -394,7 +391,7 @@ void ModuleExc6::render()
 
     END_EVENT(commandList);
 
-    // 12.- DEBUG DRAW CALLS
+    // 13.- DEBUG DRAW CALLS
     if (showGrid)
         dd::xzSquareGrid(-10.f, 10.f, 0.f, 1.f, dd::colors::LightGray);
 
