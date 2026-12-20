@@ -54,10 +54,10 @@ bool ModuleExc6::init()
     resources = app->getResources();
     shaderDescriptors = app->getShaderDescriptors();
     samplers = app->getSamplers();
+    ringBuffer = app->getRingBuffer();
 
-    if (!d3d12 || !resources || !shaderDescriptors || !samplers)
+    if (!d3d12 || !resources || !shaderDescriptors || !samplers || !ringBuffer)
         return false;
-
 
     device = d3d12->getDevice();
     commandList = d3d12->getCommandList();
@@ -245,7 +245,11 @@ void ModuleExc6::render()
         // 5.2 CAMERA
         perFrame.cameraPosition = camera.GetPosition();
 
+        // 5.3 ALLOCATE PER FRAME IN BUFFER MEMORY
+        auto gpuVirtualAddress = ringBuffer->allocBuffer(&perFrame, sizeof(PerFrame));
 
+        // 5.4 BIND IT TO THE ROOT PARAMETER 2
+        commandList->SetGraphicsRootConstantBufferView(2, gpuVirtualAddress);
 
     // 5.- VIEWPORT & SCISSOR
 
@@ -270,46 +274,57 @@ void ModuleExc6::render()
 
     for (const auto& mesh : duckModel->GetMeshes())
     {
+        PerInstance perInstance{};
+
         // 8.- CONFIGURE THE MATERIAL
-        
+        if (mesh->GetMaterialIndex() >= 0)
+        {
             // 8.1 GET THE MATERIAL OF THE MESH
-            const auto& material = duckModel->GetMaterials()[mesh->GetMaterialIndex()];
+            auto& material = duckModel->GetMaterials()[mesh->GetMaterialIndex()];
 
-            // 8.2 OBTAIN THE GPU ADDRESS
-            // TODO: Allocate and bind PerInstance from ModuleRingBuffer.
-            // const auto& gpuVirtualAddress = material.get()->GetCBufferGPUVirtualAddress();
-
-            // 8.3 LINK IT WITH THE ROOT PARAMETER
-            // commandList->SetGraphicsRootConstantBufferView(1, gpuVirtualAddress);
-
-            // 8.4.- BIND SRV TABLE
+            // 8.2.- BIND SRV TABLE
             commandList->SetGraphicsRootDescriptorTable(3, material.get()->GetTextureGPUHandler());
 
-            // 8.5.- BIND SAMPLERS TABLE
+            // 8.3.- BIND SAMPLERS TABLE
             commandList->SetGraphicsRootDescriptorTable(4, samplers->GetGPUHandle(material.get()->GetActiveSampler()));
 
-        // 9.- SET VERTEX BUFFER
+            perInstance.material = material.get()->GetPhongData();
+        }
+
+        // 9.- CONFIGURE PER INSTANCE DATA
+
+            // 9.1 NORMAL AND MODEL MATRIX
+            const Matrix modelMatrix = duckModel->GetModelMatrix();
+            const Matrix normalMatrix = modelMatrix.Invert().Transpose();
+            perInstance.modelMat = modelMatrix.Transpose();
+            perInstance.normalMat = normalMatrix.Transpose();
+
+            // 9.2 ALLOCATE PER INSTANCE IN BUFFER MEMORY
+            auto perInstanceGpuVirtualAddress = ringBuffer->allocBuffer(&perInstance, sizeof(PerInstance));
+
+            // 9.3 BIND IT TO THE ROOT PARAMETER 1
+            commandList->SetGraphicsRootConstantBufferView(1, perInstanceGpuVirtualAddress);
+
+        // 10.- SET VERTEX BUFFER
         commandList->IASetVertexBuffers(0, 1, &mesh->GetVertexBufferView());
 
-        // 10.- DRAW CALL
-        // TODO: Re-enable drawing when the material CBV at b1 is bound.
-        /*
+        // 11.- DRAW CALL
         if (mesh->HasIndeces())
         {
-            // 10.1.- SET INDEX BUFFER
+            // 11.1.- SET INDEX BUFFER
             commandList->IASetIndexBuffer(&mesh->GetIndexBufferView());
             commandList->DrawIndexedInstanced(mesh->GetNumIndices(), 1, 0, 0, 0);
         }
         else
             commandList->DrawInstanced(mesh->GetNumVertices(), 1, 0, 0);
-        */
+        
     }
 
     // ---------------------------------------------------------------------------- //
 
     END_EVENT(commandList);
 
-    // 11.- DEBUG DRAW CALLS
+    // 12.- DEBUG DRAW CALLS
     if (showGrid)
         dd::xzSquareGrid(-10.f, 10.f, 0.f, 1.f, dd::colors::LightGray);
 

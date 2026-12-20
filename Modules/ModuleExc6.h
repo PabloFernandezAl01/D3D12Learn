@@ -11,6 +11,7 @@
 class D3D12Module;
 class ModuleResources;
 class ModuleShaderDescriptors;
+class ModuleRingBuffer;
 class DebugDrawPass;
 class Model;
 class Mesh;
@@ -39,6 +40,8 @@ private:
     void drawEditorPanel();
     void updateModelMatrix();
 
+    ComPtr<ID3D12RootSignature> rootSignature;
+    ComPtr<ID3D12PipelineState> pso;
 
     // Debug Draw
     std::unique_ptr<DebugDrawPass> debugDraw;
@@ -47,24 +50,24 @@ private:
     bool showGizmo = true;
     ImGuizmo::OPERATION gizmoOperation = ImGuizmo::TRANSLATE;
 
-    // Members from D3D12Module
+    // Module References
     const D3D12Module* d3d12 = nullptr;
     const ModuleResources* resources = nullptr;
     ModuleShaderDescriptors* shaderDescriptors = nullptr;
     ModuleSampler* samplers = nullptr;
+    ModuleRingBuffer* ringBuffer = nullptr;
+
+    // Members from D3D12Module
     ID3D12Device5* device = nullptr;
     ID3D12GraphicsCommandList* commandList = nullptr;
-
-    ComPtr<ID3D12RootSignature> rootSignature;
-    ComPtr<ID3D12PipelineState> pso;
 
     // Model
     std::unique_ptr<Model> duckModel;
 
     // Scene
-    Vector3 lightDirection{};
-    Vector3 lightColour{};
-    Vector3 ambientColour{};
+    Vector3 lightDirection = Vector3::UnitX;
+    Vector3 lightColour = Vector3::One;
+    Vector3 ambientColour{ 0.1f, 0.1f, 0.1f };
     Camera camera{};
 
     // Transform component
