@@ -99,87 +99,157 @@ bool ModuleExc6::init()
 
 void ModuleExc6::drawEditorPanel()
 {
-    if (!ImGui::CollapsingHeader("Geometry Viewer Options", ImGuiTreeNodeFlags_DefaultOpen))
-        return;
-
-    ImGui::Checkbox("Show grid", &showGrid);
-    ImGui::Checkbox("Show axis", &showWorldAxes);
-    ImGui::Checkbox("Show gizmo", &showGizmo);
-
-    // ------------------------------ MODEL & MESH INFORMATION ------------------------------ //
-    const auto& meshes = duckModel->GetMeshes();
-    ImGui::TextWrapped("Model loaded: %s (%zu meshes, %zu materials)", duckModelPath, meshes.size(), duckModel->GetMaterials().size());
-
-    for (const auto& mesh : meshes)
+    const bool geometryOpen = ImGui::CollapsingHeader("Geometry Viewer Options", ImGuiTreeNodeFlags_DefaultOpen);
+    if (geometryOpen)
     {
-        const int vertexCount = mesh->GetNumVertices();
-        const int triangleCount = (mesh->HasIndeces() ? mesh->GetNumIndices() : vertexCount) / 3;
-        const char* meshName = mesh->GetName().empty() ? "Unnamed mesh" : mesh->GetName().c_str();
-        ImGui::TextWrapped("%s: %d vertices, %d triangles", meshName, vertexCount, triangleCount);
+
+        // ----------------------------------------- FPS ----------------------------------------- //
+        const auto& stats = app->getFrameStatistics();
+        ImGui::Text("FPS: [%.0f]. Avg. elapsed (Ms): [%.1f]", stats.averageFPS, stats.averageDeltaTime * 1000.0);
+        ImGui::Separator();
+
+        ImGui::Checkbox("Show grid", &showGrid);
+        ImGui::Checkbox("Show axis", &showWorldAxes);
+        ImGui::Checkbox("Show gizmo", &showGizmo);
+        // ------------------------------------------------------------------------------------- //
+
+
+
+        // ------------------------------ MODEL & MESH INFORMATION ------------------------------ //
+        const auto& meshes = duckModel->GetMeshes();
+        ImGui::TextWrapped("Model loaded: %s (%zu meshes, %zu materials)", duckModelPath, meshes.size(), duckModel->GetMaterials().size());
+
+        for (const auto& mesh : meshes)
+        {
+            const int vertexCount = mesh->GetNumVertices();
+            const int triangleCount = (mesh->HasIndeces() ? mesh->GetNumIndices() : vertexCount) / 3;
+            const char* meshName = mesh->GetName().empty() ? "Unnamed mesh" : mesh->GetName().c_str();
+            ImGui::TextWrapped("%s: %d vertices, %d triangles", meshName, vertexCount, triangleCount);
+        }
+        // ------------------------------------------------------------------------------------- //
+
+
+
+        // -------------------- IMGUI CODE FOR POSITION, ROTATION, SCALE FIELDS ---------------- //
+        ImGui::Separator();
+        if (ImGui::RadioButton("Translate", gizmoOperation == ImGuizmo::TRANSLATE))
+            gizmoOperation = ImGuizmo::TRANSLATE;
+        ImGui::SameLine();
+        if (ImGui::RadioButton("Rotate", gizmoOperation == ImGuizmo::ROTATE))
+            gizmoOperation = ImGuizmo::ROTATE;
+        ImGui::SameLine();
+        if (ImGui::RadioButton("Scale", gizmoOperation == ImGuizmo::SCALE))
+            gizmoOperation = ImGuizmo::SCALE;
+        // ------------------------------------------------------------------------------------- //
+
+
+
+        // ----------------------------- TRANSFORM VALUES DRAGGING ----------------------------- //
+        bool translationChanged = ImGui::DragFloat3("##Translation", translation.data(), 0.01f);
+        ImGui::SameLine();
+        if (ImGui::ArrowButton("##ResetTranslation", ImGuiDir_Left))
+        {
+            translation = {};
+            translationChanged = true;
+        }
+        ImGui::SetItemTooltip("Reset position");
+        ImGui::SameLine();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("Translation");
+
+        bool rotationChanged = ImGui::DragFloat3("##Rotation", rotationDegrees.data(), 0.5f);
+        ImGui::SameLine();
+        if (ImGui::ArrowButton("##ResetRotation", ImGuiDir_Left))
+        {
+            rotationDegrees = {};
+            rotationChanged = true;
+        }
+        ImGui::SetItemTooltip("Reset rotation");
+        ImGui::SameLine();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("Rotation");
+
+        constexpr float minimumScale = 0.001f;
+        bool scaleChanged = ImGui::DragFloat3("##Scale", scale.data(), 0.001f, minimumScale, FLT_MAX, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SameLine();
+        if (ImGui::ArrowButton("##ResetScale", ImGuiDir_Left))
+        {
+            scale = initialScale;
+            scaleChanged = true;
+        }
+        ImGui::SetItemTooltip("Reset scale");
+        ImGui::SameLine();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted("Scale");
+
+        if (translationChanged || rotationChanged || scaleChanged)
+            updateModelMatrix();
+        // ------------------------------------------------------------------------------------- //
     }
-    // ------------------------------------------------------------------------------------- //
 
 
-
-    // -------------------- IMGUI CODE FOR POSITION, ROTATION, SCALE FIELDS ---------------- //
-    ImGui::Separator();
-    if (ImGui::RadioButton("Translate", gizmoOperation == ImGuizmo::TRANSLATE))
-        gizmoOperation = ImGuizmo::TRANSLATE;
-    ImGui::SameLine();
-    if (ImGui::RadioButton("Rotate", gizmoOperation == ImGuizmo::ROTATE))
-        gizmoOperation = ImGuizmo::ROTATE;
-    ImGui::SameLine();
-    if (ImGui::RadioButton("Scale", gizmoOperation == ImGuizmo::SCALE))
-        gizmoOperation = ImGuizmo::SCALE;
-    // ------------------------------------------------------------------------------------- //
-
-
-
-    // ----------------------------- HANDLING VALUES DRAGGING ----------------------------- //
-    bool translationChanged = ImGui::DragFloat3("##Translation", translation.data(), 0.01f);
-    ImGui::SameLine();
-    if (ImGui::ArrowButton("##ResetTranslation", ImGuiDir_Left))
+    // ---------------------------------------- LIGHT ----------------------------------------- //
+    if (ImGui::CollapsingHeader("Light", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        translation = {};
-        translationChanged = true;
-    }
-    ImGui::SetItemTooltip("Reset position");
-    ImGui::SameLine();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Translation");
+        Vector3 direction = lightDirection;
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float labelWidth = ImGui::CalcTextSize("Light Direction").x;
+        const float normalizeWidth = ImGui::CalcTextSize("Normalize").x + 2.0f * style.FramePadding.x;
+        ImGui::SetNextItemWidth(-(labelWidth + normalizeWidth + style.ItemInnerSpacing.x + style.ItemSpacing.x));
+        if (ImGui::DragFloat3("Light Direction", &direction.x, 0.01f, -1.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp))
+        {
+            // A zero direction cannot be normalized by the pixel shader.
+            if (direction.LengthSquared() > 1e-8f)
+                lightDirection = direction;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Normalize"))
+            lightDirection.Normalize();
 
-    bool rotationChanged = ImGui::DragFloat3("##Rotation", rotationDegrees.data(), 0.5f);
-    ImGui::SameLine();
-    if (ImGui::ArrowButton("##ResetRotation", ImGuiDir_Left))
+        ImGui::ColorEdit3("Light Colour", &lightColour.x, ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_Uint8);
+        ImGui::ColorEdit3("Ambient Colour", &ambientColour.x, ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_Uint8);
+    }
+    // ---------------------------------------------------------------------------------------- //
+
+
+
+    // -------------------------------------- MATERIAL --------------------------------------- //
+    const auto& materials = duckModel->GetMaterials();
+    for (size_t materialIndex = 0; materialIndex < materials.size(); ++materialIndex)
     {
-        rotationDegrees = {};
-        rotationChanged = true;
-    }
-    ImGui::SetItemTooltip("Reset rotation");
-    ImGui::SameLine();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Rotation");
+        const auto& material = materials[materialIndex];
+        const std::string materialLabel = "Material " + (material->GetName().empty() ? std::to_string(materialIndex) : material->GetName());
+        ImGui::PushID(static_cast<int>(materialIndex));
+        if (ImGui::CollapsingHeader(materialLabel.c_str(), ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            auto phongData = material->GetPhongData();
 
-    constexpr float minimumScale = 0.001f;
-    bool scaleChanged = ImGui::DragFloat3("##Scale", scale.data(), 0.001f, minimumScale, FLT_MAX, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::SameLine();
-    if (ImGui::ArrowButton("##ResetScale", ImGuiDir_Left))
-    {
-        scale = initialScale;
-        scaleChanged = true;
-    }
-    ImGui::SetItemTooltip("Reset scale");
-    ImGui::SameLine();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Scale");
+            if (ImGui::ColorEdit3("Diffuse Colour", &phongData.diffuseColour.x, ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_Uint8))
+                material->SetDiffuseColor(phongData.diffuseColour);
 
-    if (translationChanged || rotationChanged || scaleChanged)
-        updateModelMatrix();
-    // ------------------------------------------------------------------------------------- //
+            bool useTexture = phongData.hasDiffuseTex != FALSE;
+            ImGui::BeginDisabled(!material->HasTexture());
+            if (ImGui::Checkbox("Use Texture", &useTexture))
+                material->SetUseTexture(useTexture);
+            ImGui::EndDisabled();
+
+            if (ImGui::DragFloat("Kd", &phongData.Kd, 0.01f, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp))
+                material->SetKd(phongData.Kd);
+
+            if (ImGui::DragFloat("Ks", &phongData.Ks, 0.01f, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp))
+                material->SetKs(phongData.Ks);
+
+            if (ImGui::DragFloat("Shininess", &phongData.shininess, 0.5f, 1.0f, 256.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp))
+                material->SetShininess(phongData.shininess);
+        }
+        ImGui::PopID();
+    }
+    // ---------------------------------------------------------------------------------------- //
+
 
 
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    if (!showGizmo || viewport->Size.x <= 0.0f || viewport->Size.y <= 0.0f)
+    if (!geometryOpen || !showGizmo || viewport->Size.x <= 0.0f || viewport->Size.y <= 0.0f)
         return;
 
     Matrix matrix = duckModel->GetModelMatrix();

@@ -76,6 +76,7 @@ bool Model::Load(const std::string& filePath)
 	for (const auto& gltfMaterial : model.materials)
 	{
 		auto material = std::make_unique<Material>();
+		material->SetName(gltfMaterial.name);
 		const std::wstring resourceNamePrefix = modelName + L" Material " + std::to_wstring(materials.size());
 		if (!material->Load(model, gltfMaterial.pbrMetallicRoughness, modelDirectory, resourceNamePrefix))
 			return false;

@@ -30,6 +30,8 @@ public:
       // 1.- The material hasn't any associated texture
       // 2.- It has but if failed to load so return false and the shader won't try use it
     inline bool HasTexture() const { return diffuseColorTex != nullptr; }
+    const std::string& GetName() const { return name; }
+    void SetName(const std::string& value) { name = value; }
 
     inline D3D12_GPU_DESCRIPTOR_HANDLE GetTextureGPUHandler() const { return texGPUHandler; }
 
@@ -46,11 +48,13 @@ public:
     void SetKs(float ks) { phongData.Ks = ks; }
 
     void SetShininess(float shininess) { phongData.shininess = shininess; }
+    void SetUseTexture(bool enabled) { phongData.hasDiffuseTex = enabled && HasTexture(); }
 
     // ----------------------------------------------------------------------- //
 
 private:
 
+    std::string name;
     PhongMaterialData phongData{};
 
     // Texture
